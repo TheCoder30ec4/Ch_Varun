@@ -1,77 +1,77 @@
-import { useRef, useCallback } from 'react';
-import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import GlassWaveOverlay from './image-transition';
-import type { GlassWaveHandle } from './image-transition';
+import { useRef, useEffect, useState } from 'react';
+import { Outlet } from 'react-router-dom';
 
-/**
- * Maps each nav label to a URL path.
- * Order matches the visual nav bar layout.
- */
 const navItems = [
-  { label: 'Home',                     path: '/' },
-  { label: 'Chat with my Assistant',   path: '/chat' },
-  { label: 'About Me',                 path: '/about' },
-  { label: 'Blogs',                    path: '/blogs' },
-  { label: 'My Works and Experience',  path: '/works' },
-  { label: 'Contact Me',               path: '/contact' },
+  { label: 'Home',                     id: 'home' },
+  { label: 'Chat with my Assistant',   id: 'chat' },
+  { label: 'About Me',                 id: 'about' },
+  { label: 'Blogs',                    id: 'blogs' },
+  { label: 'Experience',               id: 'works' },
+  { label: 'Contact Me',               id: 'contact' },
 ];
 
-export default function SiteLayout() {
-  const overlayRef = useRef<GlassWaveHandle>(null);
-  const animating  = useRef(false);
-  const navigate   = useNavigate();
-  const location   = useLocation();
+interface SiteLayoutProps {
+  children: React.ReactNode;
+}
 
-  /** Derive active index from current pathname */
-  const activeIdx = navItems.findIndex((n) => n.path === location.pathname);
+export default function SiteLayout({ children }: SiteLayoutProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [isNavRailVisible, setIsNavRailVisible] = useState(true);
+  const lastScrollRef = useRef(0);
 
-  const goTo = useCallback(
-    (idx: number) => {
-      const target = navItems[idx];
-      if (animating.current || target.path === location.pathname) return;
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
 
-      animating.current = true;
-      overlayRef.current?.play();
+    const handleScroll = () => {
+      const scrollTop = container.scrollTop;
 
-      // Navigate immediately — the overlay covers the swap
-      navigate(target.path);
+      // Show nav rail on scroll up, hide on scroll down
+      if (scrollTop < lastScrollRef.current) {
+        setIsNavRailVisible(true);
+      } else if (scrollTop > lastScrollRef.current && scrollTop > 100) {
+        setIsNavRailVisible(false);
+      }
+      lastScrollRef.current = scrollTop;
 
-      // Safety: unlock after 2.5s in case onComplete never fires
-      setTimeout(() => {
-        animating.current = false;
-      }, 2500);
-    },
-    [location.pathname, navigate],
-  );
+      // Detect active page via viewport position
+      const pages = container.querySelectorAll('[data-page-id]');
+      pages.forEach((page, idx) => {
+        const rect = page.getBoundingClientRect();
+        if (rect.top <= window.innerHeight / 2 && rect.bottom >= window.innerHeight / 2) {
+          setActiveIdx(idx);
+        }
+      });
+    };
 
-  const handleComplete = useCallback(() => {
-    animating.current = false;
+    container.addEventListener('scroll', handleScroll);
+    return () => container.removeEventListener('scroll', handleScroll);
   }, []);
 
+  const scrollToPage = (idx: number) => {
+    if (!containerRef.current) return;
+    const pages = containerRef.current.querySelectorAll('[data-page-id]');
+    const page = pages[idx] as HTMLElement;
+    if (page) {
+      page.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   return (
-    <div className="glass-wave-demo">
-      {/* Current page content rendered by the router */}
-      <Outlet />
+    <div className="scroll-snap-container" ref={containerRef}>
+      {children}
 
-      {/* Glass-circle distortion overlay */}
-      <GlassWaveOverlay
-        ref={overlayRef}
-        sourceSelector=".liquid-canvas-wrapper canvas"
-        duration={1.6}
-        onComplete={handleComplete}
-        className="glass-wave-canvas"
-      />
-
-      {/* Bottom navigation */}
-      <nav className="bottom-nav">
+      {/* Right-side navigation rail */}
+      <nav className={`nav-rail ${isNavRailVisible ? 'visible' : 'hidden'}`}>
         {navItems.map((item, i) => (
           <button
-            key={item.path}
-            className={`bottom-nav-item ${i === activeIdx ? 'active' : ''}`}
-            onClick={() => goTo(i)}
-          >
-            {item.label}
-          </button>
+            key={item.id}
+            className={`nav-rail-item ${i === activeIdx ? 'active' : ''}`}
+            onClick={() => scrollToPage(i)}
+            aria-label={item.label}
+            title={item.label}
+          />
         ))}
       </nav>
     </div>

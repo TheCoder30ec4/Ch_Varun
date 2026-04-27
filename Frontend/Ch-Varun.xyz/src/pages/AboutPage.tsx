@@ -6,7 +6,7 @@ const DotLottie = lazy(() =>
 
 export default function AboutPage() {
   return (
-    <div className="page-panel notfound-page">
+    <div className="notfound-page">
       <div className="notfound-page__lottie">
         <Suspense fallback={<div style={{ width: 200, height: 200 }} />}>
           <DotLottie

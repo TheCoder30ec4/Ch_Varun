@@ -149,7 +149,7 @@ function buildCollisionGrid(
   const off = document.createElement('canvas');
   off.width = canvasW;
   off.height = canvasH;
-  const octx = off.getContext('2d')!;
+  const octx = off.getContext('2d', { willReadFrequently: true })!;
   octx.fillStyle = '#FFF';
   lines.forEach((cl) => drawLine(octx, cl));
 
@@ -349,18 +349,30 @@ export default function PongText({ className = '' }: { className?: string }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
 
     const resize = () => {
-      canvas.width  = window.innerWidth;
-      canvas.height = window.innerHeight;
+      const cssW = window.innerWidth;
+      const cssH = window.innerHeight;
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      // set backing store size to DPR pixels, but keep CSS size to window size
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      canvas.style.width = `${cssW}px`;
+      canvas.style.height = `${cssH}px`;
+      const ctx2 = canvas.getContext('2d');
+      if (ctx2) {
+        // map drawing coordinates to CSS pixels, scaled to DPR
+        ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
       init();
     };
 
     const init = () => {
-      const w = canvas.width;
-      const h = canvas.height;
+      // Use CSS pixel sizes for layout calculations (svgTransform expects CSS pixels)
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
       const { scale } = svgTransform(w, h);
       const cellSize = Math.max(3, Math.round(4 * scale));
 
@@ -485,7 +497,7 @@ export default function PongText({ className = '' }: { className?: string }) {
   return (
     <div
       className={className}
-      style={{ position: 'relative', width: '100%', height: '100%' }}
+      style={{ position: 'relative', width: '100%', height: '100vh' }}
     >
       {/* Canvas — always mounted & rendering, shown when intro ends */}
       <canvas

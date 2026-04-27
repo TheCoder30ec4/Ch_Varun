@@ -1,6 +1,6 @@
 export default function ChatPage() {
   return (
-    <div className="page-panel chat-page">
+    <div className="chat-page">
       <h2 className="chat-page__title">Chat with my Assistant</h2>
       <p className="chat-page__subtitle">
         Ask me anything about my work, experience, or just say hello.
