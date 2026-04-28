@@ -1,41 +1,42 @@
 import { useRef, useEffect, useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Home, User, Briefcase, BookOpen, Mail } from 'lucide-react';
+import { CircleMenu } from './circle-menu';
 
 const navItems = [
-  { label: 'Home',                     id: 'home' },
-  { label: 'Chat with my Assistant',   id: 'chat' },
-  { label: 'About Me',                 id: 'about' },
-  { label: 'Blogs',                    id: 'blogs' },
-  { label: 'Experience',               id: 'works' },
-  { label: 'Contact Me',               id: 'contact' },
+  { label: 'Home',       id: 'home',    icon: <Home size={16} /> },
+  { label: 'About Me',   id: 'about',   icon: <User size={16} /> },
+  { label: 'Experience', id: 'works',   icon: <Briefcase size={16} /> },
+  { label: 'Blogs',      id: 'blogs',   icon: <BookOpen size={16} /> },
+  { label: 'Contact Me', id: 'contact', icon: <Mail size={16} /> },
 ];
 
 interface SiteLayoutProps {
   children: React.ReactNode;
+  onChatOpen?: () => void;
 }
 
-export default function SiteLayout({ children }: SiteLayoutProps) {
+export default function SiteLayout({ children, onChatOpen }: SiteLayoutProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
-  const [isNavRailVisible, setIsNavRailVisible] = useState(true);
-  const lastScrollRef = useRef(0);
+  const [clock, setClock] = useState('');
+  const isNavigatingRef = useRef(false);
+
+  // Live clock
+  useEffect(() => {
+    const updateClock = () => {
+      const now = new Date();
+      setClock(now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    };
+    updateClock();
+    const interval = setInterval(updateClock, 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
     const handleScroll = () => {
-      const scrollTop = container.scrollTop;
-
-      // Show nav rail on scroll up, hide on scroll down
-      if (scrollTop < lastScrollRef.current) {
-        setIsNavRailVisible(true);
-      } else if (scrollTop > lastScrollRef.current && scrollTop > 100) {
-        setIsNavRailVisible(false);
-      }
-      lastScrollRef.current = scrollTop;
-
-      // Detect active page via viewport position
       const pages = container.querySelectorAll('[data-page-id]');
       pages.forEach((page, idx) => {
         const rect = page.getBoundingClientRect();
@@ -43,37 +44,101 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
           setActiveIdx(idx);
         }
       });
+      isNavigatingRef.current = false;
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (isNavigatingRef.current) return;
+
+      const pages = container.querySelectorAll('[data-page-id]');
+      let nextIdx = activeIdx;
+
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        nextIdx = Math.min(activeIdx + 1, pages.length - 1);
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        nextIdx = Math.max(activeIdx - 1, 0);
+      } else {
+        return;
+      }
+
+      if (nextIdx !== activeIdx) {
+        isNavigatingRef.current = true;
+        const page = pages[nextIdx] as HTMLElement;
+        if (page) page.scrollIntoView({ behavior: 'smooth' });
+      }
     };
 
     container.addEventListener('scroll', handleScroll);
-    return () => container.removeEventListener('scroll', handleScroll);
-  }, []);
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      container.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [activeIdx]);
 
   const scrollToPage = (idx: number) => {
     if (!containerRef.current) return;
     const pages = containerRef.current.querySelectorAll('[data-page-id]');
     const page = pages[idx] as HTMLElement;
-    if (page) {
-      page.scrollIntoView({ behavior: 'smooth' });
-    }
+    if (page) page.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
     <div className="scroll-snap-container" ref={containerRef}>
+      {/* Global topbar — brand, location, clock, status */}
+      <div className="topbar" role="banner">
+        <div className="brand">
+          <span className="dot" />
+          <span style={{ fontWeight: 700, color: 'var(--color-text)' }}>CH&nbsp;VARUN</span>
+        </div>
+        <div className="meta">
+          <span>HYDERABAD, IN</span>
+          <span className="sep" />
+          <span className="clock">{clock}</span>
+          <span className="sep" />
+          <span style={{ color: '#22c55e' }}>● AVAILABLE</span>
+        </div>
+      </div>
+
+      {/* Keyboard hint */}
+      <div className="cmd-hint">
+        <kbd>⌘</kbd><kbd>K</kbd>&nbsp;Index ·&nbsp;<kbd>←</kbd><kbd>→</kbd>&nbsp;Pages
+      </div>
+
       {children}
 
-      {/* Right-side navigation rail */}
-      <nav className={`nav-rail ${isNavRailVisible ? 'visible' : 'hidden'}`}>
-        {navItems.map((item, i) => (
-          <button
-            key={item.id}
-            className={`nav-rail-item ${i === activeIdx ? 'active' : ''}`}
-            onClick={() => scrollToPage(i)}
-            aria-label={item.label}
-            title={item.label}
-          />
-        ))}
-      </nav>
+      {/* Circle Menu — animated navigation index. Active item auto-syncs with current page on scroll. */}
+      <div
+        style={{
+          position: 'fixed',
+          right: '  3rem',
+          top: '22%',
+          transform: 'translateY(-50%)',
+          zIndex: 50,
+          pointerEvents: 'auto',
+        }}
+      >
+        <CircleMenu
+          items={navItems.map((n) => ({ label: n.label, icon: n.icon, href: '#' + n.id }))}
+          activeIndex={activeIdx}
+          onItemClick={(idx) => scrollToPage(idx)}
+        />
+      </div>
+
+      {/* Floating chat button — always visible, opens popup */}
+      <button
+        className="chat-fab"
+        aria-label="Chat with Varun's assistant"
+        onClick={onChatOpen}
+      >
+        <div className="pulse-ring" />
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12h-8v-2h8v2zm0-4h-8V8h8v2z" />
+        </svg>
+      </button>
     </div>
   );
 }

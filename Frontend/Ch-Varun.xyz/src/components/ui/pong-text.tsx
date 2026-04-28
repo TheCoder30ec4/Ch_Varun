@@ -353,10 +353,13 @@ export default function PongText({ className = '' }: { className?: string }) {
     if (!ctx) return;
 
     const resize = () => {
-      const cssW = window.innerWidth;
-      const cssH = window.innerHeight;
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const rect = parent.getBoundingClientRect();
+      const cssW = rect.width;
+      const cssH = rect.height;
       const dpr = Math.max(1, window.devicePixelRatio || 1);
-      // set backing store size to DPR pixels, but keep CSS size to window size
+      // set backing store size to DPR pixels, but keep CSS size to container
       canvas.width = Math.round(cssW * dpr);
       canvas.height = Math.round(cssH * dpr);
       canvas.style.width = `${cssW}px`;
@@ -381,11 +384,11 @@ export default function PongText({ className = '' }: { className?: string }) {
       linesRef.current = lines;
 
       // Ball — starts off-screen right
-      const speed = 5 * scale;
+      const speed = 4 * scale;
       ballRef.current = {
         x: -50, y: -50,
         dx: speed * 1.4, dy: speed * 1.0,
-        radius: Math.max(8, cellSize * 3.5),
+        radius: Math.max(5, cellSize * 2),
       };
 
       // Collision grid
@@ -426,17 +429,28 @@ export default function PongText({ className = '' }: { className?: string }) {
     const updateBall = () => {
       const b = ballRef.current;
       const BOUNCE = 1.01;   // 1% speed boost per bounce
-      const MAX_V  = 10;     // cap so it doesn't go crazy
+      const MAX_V  = 8;      // cap so it doesn't go crazy
+
+      // CSS pixel dimensions (what the user actually sees)
+      const cssW = canvas.width / (window.devicePixelRatio || 1);
+      const cssH = canvas.height / (window.devicePixelRatio || 1);
+
+      // Inner boundary — 15px padding to stay within the corner ticks
+      const PAD = 15;
+      const minX = PAD;
+      const maxX = cssW - PAD;
+      const minY = PAD;
+      const maxY = cssH - PAD;
 
       b.x += b.dx;
       b.y += b.dy;
 
-      // Wall bounces — reverse + speed bump
-      if (b.y - b.radius < 0 || b.y + b.radius > canvas.height) {
+      // Wall bounces — stay within the corner-tick boundary
+      if (b.y - b.radius < minY || b.y + b.radius > maxY) {
         b.dy = -b.dy * BOUNCE;
         b.dx *= BOUNCE;
       }
-      if (b.x - b.radius < 0 || b.x + b.radius > canvas.width) {
+      if (b.x - b.radius < minX || b.x + b.radius > maxX) {
         b.dx = -b.dx * BOUNCE;
         b.dy *= BOUNCE;
       }
@@ -445,8 +459,8 @@ export default function PongText({ className = '' }: { className?: string }) {
       const spd = Math.sqrt(b.dx * b.dx + b.dy * b.dy);
       if (spd > MAX_V) { b.dx *= MAX_V / spd; b.dy *= MAX_V / spd; }
 
-      b.x = Math.max(b.radius, Math.min(canvas.width  - b.radius, b.x));
-      b.y = Math.max(b.radius, Math.min(canvas.height - b.radius, b.y));
+      b.x = Math.max(minX + b.radius, Math.min(maxX - b.radius, b.x));
+      b.y = Math.max(minY + b.radius, Math.min(maxY - b.radius, b.y));
 
       // Text collision — slight random deflection for liveliness
       cellsRef.current.forEach((c) => {
@@ -499,20 +513,22 @@ export default function PongText({ className = '' }: { className?: string }) {
       className={className}
       style={{ position: 'relative', width: '100%', height: '100vh' }}
     >
-      {/* Canvas — always mounted & rendering, shown when intro ends */}
+      {/* Canvas — always mounted & rendering, crossfades in when intro ends */}
       <canvas
         ref={canvasRef}
         style={{
           position: 'absolute', inset: 0, width: '100%', height: '100%',
-          visibility: introComplete ? 'visible' : 'hidden',
+          opacity: introComplete ? 1 : 0,
+          transition: 'opacity 0.4s ease-in',
         }}
       />
 
-      {/* SVG writing animation — hidden instantly when canvas takes over */}
+      {/* SVG writing animation — crossfades out when canvas takes over */}
       <div
         style={{
           position: 'absolute', inset: 0,
-          visibility: introComplete ? 'hidden' : 'visible',
+          opacity: introComplete ? 0 : 1,
+          transition: 'opacity 0.4s ease-out',
           pointerEvents: 'none',
         }}
       >
