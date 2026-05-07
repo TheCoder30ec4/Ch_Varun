@@ -18,19 +18,7 @@ const CONSTANTS = {
   closeStagger: 0.07,
 };
 
-const STYLES: Record<string, Record<string, string>> = {
-  trigger: {
-    container:
-      'rounded-full flex items-center bg-foreground justify-center cursor-pointer outline-none ring-0 hover:brightness-125 transition-all duration-100 z-50',
-    active: 'bg-foreground',
-  },
-  item: {
-    container:
-      'rounded-full flex items-center justify-center absolute bg-muted hover:bg-muted/50 cursor-pointer',
-    label: 'text-xs text-foreground absolute top-full left-1/2 -translate-x-1/2 mt-1 whitespace-nowrap',
-    active: 'ring-2 ring-offset-2 ring-offset-background',
-  },
-};
+
 
 const pointOnCircle = (i: number, n: number, r: number, cx = 0, cy = 0) => {
   const theta = (2 * Math.PI * i) / n - Math.PI / 2;
@@ -319,6 +307,68 @@ const CircleMenu = ({
       }}
       className="relative flex items-center justify-center place-self-center"
     >
+      {/* Section-aware chat bubble — visible when menu is closed */}
+      <AnimatePresence>
+        {!isOpen && (
+          <motion.div
+            key="bubble-wrap"
+            initial={{ opacity: 0, scale: 0.6, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.6, y: 8 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 20, delay: 0.6 }}
+            style={{
+              position: 'absolute',
+              top: '52px',
+              right: '0',
+              background: 'rgba(255,255,255,0.04)',
+              backdropFilter: 'blur(12px)',
+              WebkitBackdropFilter: 'blur(12px)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              color: 'rgba(255,255,255,0.75)',
+              fontSize: '0.68rem',
+              fontFamily: 'var(--font-mono)',
+              letterSpacing: '0.07em',
+              textTransform: 'uppercase',
+              padding: '6px 14px',
+              borderRadius: '100px',
+              whiteSpace: 'nowrap',
+              pointerEvents: 'none',
+              zIndex: 60,
+            }}
+          >
+            <AnimatePresence mode="wait">
+              <motion.span
+                key={activeIndex}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.22 }}
+                style={{ display: 'block' }}
+              >
+                {([
+                  'psst.. click me 👆',
+                  "that's varun alright 🧠 check experience!",
+                  'fresh projects, zero bugs* 🤞 (*allegedly)',
+                  'words words words ✍️ click a blog!',
+                  "don't be shy, say hi 📬",
+                ] as const)[activeIndex] ?? 'psst.. click me 👆'}
+              </motion.span>
+            </AnimatePresence>
+            {/* Tail pointing right toward the cat */}
+            <span style={{
+              position: 'absolute',
+              top: '50%',
+              right: '-6px',
+              transform: 'translateY(-50%)',
+              width: 0, height: 0,
+              borderTop: '5px solid transparent',
+              borderBottom: '5px solid transparent',
+              borderLeft: '6px solid rgba(255,255,255,0.1)',
+            }} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <MenuTrigger
         setIsOpen={setIsOpen}
         isOpen={isOpen}

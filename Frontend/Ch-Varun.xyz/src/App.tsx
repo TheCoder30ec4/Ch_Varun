@@ -1,46 +1,87 @@
 import { Suspense, lazy, useState } from 'react'
-const LiquidGradient = lazy(() => import('./components/ui/flow-gradient-hero-section'))
+import { Routes, Route } from 'react-router-dom'
 import SiteLayout from './components/ui/demo'
 import HomePage from './pages/HomePage'
-import AboutPage from './pages/AboutPage'
-import BlogsPage from './pages/BlogsPage'
-import WorksPage from './pages/WorksPage'
-import ContactPage from './pages/ContactPage'
-import ChatPopup from './components/ui/ChatPopup'
+
+const LiquidGradient = lazy(() => import('./components/ui/flow-gradient-hero-section'))
+const AboutPage = lazy(() => import('./pages/AboutPage'))
+const BlogsPage = lazy(() => import('./pages/BlogsPage'))
+const WorksPage = lazy(() => import('./pages/WorksPage'))
+const ContactPage = lazy(() => import('./pages/ContactPage'))
+const ChatPopup = lazy(() => import('./components/ui/ChatPopup'))
+const ExperienceDetailPage = lazy(() => import('./pages/ExperienceDetailPage'))
+const BlogDetailPage = lazy(() => import('./pages/BlogDetailPage'))
+const BlogsListPage = lazy(() => import('./pages/BlogsListPage'))
+
+// Admin Pages
+const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'))
+const AdminLayout = lazy(() => import('./layouts/AdminLayout'))
+const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'))
+const ManageWorks = lazy(() => import('./pages/admin/ManageWorks'))
+const ManageExperience = lazy(() => import('./pages/admin/ManageExperience'))
+const ManageBlogs = lazy(() => import('./pages/admin/ManageBlogs'))
+
+function MainLayout({ onChatOpen }: { onChatOpen: () => void }) {
+  return (
+    <>
+      <Suspense fallback={null}><LiquidGradient asBackground /></Suspense>
+      <div className="app-content-over-gradient">
+        <SiteLayout onChatOpen={onChatOpen}>
+          <section className="page-panel" data-page-id="home"><HomePage /></section>
+          <section className="page-panel" data-page-id="about">
+            <Suspense fallback={null}><AboutPage /></Suspense>
+          </section>
+          <section className="page-panel" data-page-id="works">
+            <Suspense fallback={null}><WorksPage /></Suspense>
+          </section>
+          <section className="page-panel" data-page-id="blogs">
+            <Suspense fallback={null}><BlogsPage /></Suspense>
+          </section>
+          <section className="page-panel" data-page-id="contact">
+            <Suspense fallback={null}><ContactPage /></Suspense>
+          </section>
+        </SiteLayout>
+      </div>
+    </>
+  )
+}
 
 function App() {
   const [isChatOpen, setIsChatOpen] = useState(false)
 
   return (
     <>
-      {/* Persistent animated gradient background — lazy-loaded to reduce initial bundle */}
-      <Suspense fallback={null}>
-        <LiquidGradient asBackground />
-      </Suspense>
+      <Routes>
+        <Route path="/" element={<MainLayout onChatOpen={() => setIsChatOpen(true)} />} />
+        <Route path="/experience/:slug" element={
+          <Suspense fallback={null}><ExperienceDetailPage /></Suspense>
+        } />
+        <Route path="/blog/:slug" element={
+          <Suspense fallback={null}><BlogDetailPage /></Suspense>
+        } />
+        <Route path="/blogs" element={
+          <Suspense fallback={null}><BlogsListPage /></Suspense>
+        } />
+        
+        {/* Admin Routes */}
+        <Route path="/admin/login" element={
+          <Suspense fallback={null}><AdminLogin /></Suspense>
+        } />
+        <Route path="/admin" element={
+          <Suspense fallback={null}><AdminLayout /></Suspense>
+        }>
+          <Route index element={<Suspense fallback={null}><AdminDashboard /></Suspense>} />
+          <Route path="works" element={<Suspense fallback={null}><ManageWorks /></Suspense>} />
+          <Route path="experience" element={<Suspense fallback={null}><ManageExperience /></Suspense>} />
+          <Route path="blogs" element={<Suspense fallback={null}><ManageBlogs /></Suspense>} />
+        </Route>
+      </Routes>
 
-      {/* All page content sits on top of the gradient */}
-      <div className="app-content-over-gradient">
-        <SiteLayout onChatOpen={() => setIsChatOpen(true)}>
-          <section className="page-panel" data-page-id="home">
-            <HomePage />
-          </section>
-          <section className="page-panel" data-page-id="about">
-            <AboutPage />
-          </section>
-          <section className="page-panel" data-page-id="works">
-            <WorksPage />
-          </section>
-          <section className="page-panel" data-page-id="blogs">
-            <BlogsPage />
-          </section>
-          <section className="page-panel" data-page-id="contact">
-            <ContactPage />
-          </section>
-        </SiteLayout>
-      </div>
-
-      {/* Chat popup overlay */}
-      <ChatPopup isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
+      {isChatOpen && (
+        <Suspense fallback={null}>
+          <ChatPopup isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
+        </Suspense>
+      )}
     </>
   )
 }

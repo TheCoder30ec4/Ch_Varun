@@ -1,0 +1,86 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
+.venv/
+venv/
+env/
+.Python
+
+# Python test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# ADK session files
+.adk/
+
+# Node / Frontend
+node_modules/
+dist/
+.cache/
+.parcel-cache/
+.next/
+.nuxt/
+.vuepress/dist
+.serverless/
+
+# Build output
+build/
+out/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Media / large files (check in intentionally if needed)
+*.mov
+*.mp4
+*.avi
+
+# Test files
+test-pretext.js
+test-pretext.mjs
+
+
+Backend/app/.env

@@ -25,7 +25,7 @@ export default function SiteLayout({ children, onChatOpen }: SiteLayoutProps) {
   useEffect(() => {
     const updateClock = () => {
       const now = new Date();
-      setClock(now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+      setClock(now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Kolkata' }));
     };
     updateClock();
     const interval = setInterval(updateClock, 1000);
@@ -105,16 +105,17 @@ export default function SiteLayout({ children, onChatOpen }: SiteLayoutProps) {
 
       {/* Keyboard hint */}
       <div className="cmd-hint">
-        <kbd>⌘</kbd><kbd>K</kbd>&nbsp;Index ·&nbsp;<kbd>←</kbd><kbd>→</kbd>&nbsp;Pages
+        <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>&nbsp;Pages
       </div>
 
       {children}
 
       {/* Circle Menu — animated navigation index. Active item auto-syncs with current page on scroll. */}
       <div
+        className="circle-menu-wrapper"
         style={{
           position: 'fixed',
-          right: '  3rem',
+          right: '3rem',
           top: '22%',
           transform: 'translateY(-50%)',
           zIndex: 50,

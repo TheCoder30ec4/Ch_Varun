@@ -1,110 +1,78 @@
 import { useState } from 'react';
-
-const allBlogs = [
-  {
-    title: 'Building AI Systems at Scale',
-    excerpt:
-      'A deep dive into the architectural patterns and infrastructure choices that make production AI systems reliable and performant.',
-    tags: ['AI', 'Engineering'],
-    reading: '8 min',
-    date: 'Dec 2024',
-    category: 'AI/ML',
-  },
-  {
-    title: 'The Future of Automation',
-    excerpt:
-      'Exploring how intelligent automation is reshaping industries — from DevOps pipelines to creative workflows.',
-    tags: ['Automation', 'Tech'],
-    reading: '6 min',
-    date: 'Nov 2024',
-    category: 'Tech',
-  },
-  {
-    title: 'Cloud Architecture Best Practices',
-    excerpt:
-      'Key design principles for building resilient, cost-effective cloud infrastructure on AWS and GCP.',
-    tags: ['Cloud', 'DevOps'],
-    reading: '10 min',
-    date: 'Oct 2024',
-    category: 'DevOps',
-  },
-  {
-    title: 'Deep Dive: LangChain Fundamentals',
-    excerpt:
-      'Everything you need to know to get started with LangChain — from chains and agents to memory and retrieval.',
-    tags: ['AI', 'LangChain'],
-    reading: '12 min',
-    date: 'Sep 2024',
-    category: 'AI/ML',
-  },
-  {
-    title: 'RAG Systems in Production',
-    excerpt:
-      'Lessons learned from deploying Retrieval-Augmented Generation systems at scale — chunking, embedding, and retrieval strategies.',
-    tags: ['AI', 'RAG'],
-    reading: '9 min',
-    date: 'Aug 2024',
-    category: 'AI/ML',
-  },
-  {
-    title: 'Modern React Patterns',
-    excerpt:
-      'Server components, suspense, and the evolution of React architecture for 2025 and beyond.',
-    tags: ['React', 'Frontend'],
-    reading: '7 min',
-    date: 'Jul 2024',
-    category: 'Tech',
-  },
-];
+import { useNavigate, Link } from 'react-router-dom';
+import { blogs } from '../data/blogs';
 
 const categories = ['All', 'AI/ML', 'Tech', 'DevOps'];
+const PREVIEW_COUNT = 6;
 
 export default function BlogsPage() {
   const [active, setActive] = useState('All');
+  const navigate = useNavigate();
 
-  const filtered =
-    active === 'All'
-      ? allBlogs
-      : allBlogs.filter((b) => b.category === active);
+  const filtered = active === 'All' ? blogs : blogs.filter(b => b.category === active);
+  const visible = filtered.slice(0, PREVIEW_COUNT);
 
   return (
     <div className="blogs">
-      {/* Header */}
       <div className="head">
         <h2>
-          <span className="num">{allBlogs.length} articles</span>
+          <span className="num">{blogs.length} articles</span>
           Latest Articles
         </h2>
         <div className="filters">
-          {categories.map((c) => (
-            <button
-              key={c}
-              className={c === active ? 'active' : ''}
-              onClick={() => setActive(c)}
-            >
+          {categories.map(c => (
+            <button key={c} className={c === active ? 'active' : ''} onClick={() => setActive(c)}>
               {c}
             </button>
           ))}
         </div>
       </div>
 
-      {/* 3-column card grid */}
       <div className="blog-grid">
-        {filtered.map((blog) => (
-          <article className="blog-card" key={blog.title}>
-            <div className="img" />
+        {visible.map(blog => (
+          <article
+            className="blog-card"
+            key={blog.slug}
+            style={{ cursor: 'pointer' }}
+            onClick={() => navigate(`/blog/${blog.slug}`)}
+          >
+            <div className="img">
+              <img src={blog.image} alt={blog.title} loading="lazy" />
+            </div>
             <div className="row">
-              {blog.tags.map((t) => (
-                <span className="tag" key={t}>
-                  {t}
-                </span>
-              ))}
+              {blog.tags.map(t => <span className="tag" key={t}>{t}</span>)}
               <span>{blog.reading}</span>
             </div>
             <h4>{blog.title}</h4>
             <p>{blog.excerpt}</p>
           </article>
         ))}
+      </div>
+
+      {/* View all link */}
+      <div style={{ marginTop: '2.5rem', textAlign: 'center' }}>
+        <Link
+          to="/blogs"
+          style={{
+            fontFamily: 'var(--font-mono)', fontSize: '0.72rem',
+            letterSpacing: '0.1em', textTransform: 'uppercase',
+            color: 'rgba(255,255,255,0.4)', textDecoration: 'none',
+            border: '1px solid rgba(255,255,255,0.1)',
+            padding: '0.6rem 1.4rem', borderRadius: '100px',
+            transition: 'color 0.2s, border-color 0.2s',
+            display: 'inline-block',
+          }}
+          onMouseEnter={e => {
+            (e.currentTarget as HTMLElement).style.color = '#fff';
+            (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.25)';
+          }}
+          onMouseLeave={e => {
+            (e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.4)';
+            (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.1)';
+          }}
+        >
+          View all {blogs.length} articles →
+        </Link>
       </div>
     </div>
   );

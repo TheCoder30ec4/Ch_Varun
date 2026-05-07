@@ -184,9 +184,9 @@ class GradientApp {
   animationId: number | null = null; container: HTMLElement;
   constructor(container: HTMLElement) {
     this.container = container;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
     this.renderer.setSize(container.clientWidth, container.clientHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     container.appendChild(this.renderer.domElement);
     this.camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 10000);
     this.camera.position.z = 50;
@@ -223,6 +223,10 @@ class GradientApp {
     this.tick();
   }
   tick() {
+    if (document.hidden) {
+      this.animationId = requestAnimationFrame(() => this.tick());
+      return;
+    }
     const delta = Math.min(this.clock.getDelta(), 0.1);
     this.touchTexture.update();
     this.gradientBackground.update(delta);
@@ -249,40 +253,24 @@ export default function LiquidGradient({
   const containerRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const cursorDotRef = useRef<HTMLDivElement>(null);
-  const [isDarkMode, setIsDarkMode] = useState(true);
+  const [isDarkMode] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
   const [showCursor, setShowCursor] = useState(false);
   const appRef = useRef<GradientApp | null>(null);
   const mousePos = useRef({ x: 0, y: 0 });
 
-  // Theme detection
-  useEffect(() => {
-    const checkTheme = () => {
-      const html = document.documentElement;
-      const body = document.body;
-      const isDark = html.classList.contains('dark') || 
-                     body.classList.contains('dark') ||
-                     html.getAttribute('data-theme') === 'dark' ||
-                     window.matchMedia('(prefers-color-scheme: dark)').matches;
-      setIsDarkMode(isDark);
-    };
-    checkTheme();
-    const observer = new MutationObserver(checkTheme);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
-    observer.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme'] });
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    mediaQuery.addEventListener('change', checkTheme);
-    return () => { observer.disconnect(); mediaQuery.removeEventListener('change', checkTheme); };
-  }, []);
+  // Always dark — site has no light mode
+  // (isDarkMode state kept for future toggle, defaults to true)
 
   // Custom cursor
   useEffect(() => {
     const cursor = cursorRef.current;
     const dot = cursorDotRef.current;
     if (!cursor || !dot) return;
-    let cursorX = 0, cursorY = 0, dotX = 0, dotY = 0, animId: number;
+    let cursorX = 0, cursorY = 0, dotX = 0, dotY = 0, animId: number, frame = 0;
     const animate = () => {
-      if (mousePos.current) {
+      frame++;
+      if (frame % 2 === 0 && mousePos.current) {
         cursorX += (mousePos.current.x - cursorX) * 0.12;
         cursorY += (mousePos.current.y - cursorY) * 0.12;
         dotX += (mousePos.current.x - dotX) * 0.3;
