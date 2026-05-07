@@ -11,6 +11,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     name: Build & Deploy
+    environment: github-pages
 
     steps:
       - name: Checkout
