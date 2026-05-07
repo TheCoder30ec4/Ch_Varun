@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /admin/
 Disallow: /assets/
 
 Sitemap: https://ch-varun.xyz/sitemap.xml

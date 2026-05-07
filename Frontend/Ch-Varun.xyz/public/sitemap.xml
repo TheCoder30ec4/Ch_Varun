@@ -7,13 +7,13 @@
   <!-- ── Core pages ── -->
   <url>
     <loc>https://ch-varun.xyz/</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://ch-varun.xyz/blogs</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -21,37 +21,37 @@
   <!-- ── Experience detail pages ── -->
   <url>
     <loc>https://ch-varun.xyz/experience/ai-engineer</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ch-varun.xyz/experience/full-stack-dev</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ch-varun.xyz/experience/junior-dev</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://ch-varun.xyz/experience/frontend-intern</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://ch-varun.xyz/experience/freelance-developer</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://ch-varun.xyz/experience/student-researcher</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -59,55 +59,55 @@
   <!-- ── Blog posts ── -->
   <url>
     <loc>https://ch-varun.xyz/blog/building-ai-systems-at-scale</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ch-varun.xyz/blog/the-future-of-automation</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ch-varun.xyz/blog/cloud-architecture-best-practices</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ch-varun.xyz/blog/deep-dive-langchain-fundamentals</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ch-varun.xyz/blog/rag-systems-in-production</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ch-varun.xyz/blog/modern-react-patterns</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://ch-varun.xyz/blog/vector-databases-explained</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://ch-varun.xyz/blog/typescript-tips-for-large-codebases</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://ch-varun.xyz/blog/designing-for-dark-mode</loc>
-    <lastmod>2026-04-29</lastmod>
+    <lastmod>2026-05-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
