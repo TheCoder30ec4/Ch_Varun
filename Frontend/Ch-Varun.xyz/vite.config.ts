@@ -1,10 +1,16 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { sentryVitePlugin } from '@sentry/vite-plugin'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
-  // Pre-bundle heavy deps once to keep dev startup fast and HMR snappy.
+  plugins: [
+    react(),
+    sentryVitePlugin({
+      org: 'ch-varun',
+      project: 'javascript-react',
+    }),
+  ],
   optimizeDeps: {
     include: [
       'react',
@@ -15,7 +21,6 @@ export default defineConfig({
       'lucide-react',
     ],
   },
-  // Don't waste cycles watching huge or non-source paths.
   server: {
     watch: {
       ignored: [
@@ -28,6 +33,7 @@ export default defineConfig({
     },
   },
   build: {
+    sourcemap: true,
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
       output: {
