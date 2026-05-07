@@ -33,7 +33,7 @@ export default function ContactPage() {
               <span className="v">@TheCoder30ec4</span>
             </a>
             <a
-              href="https://linkedin.com/in/chvarun"
+              href="https://www.linkedin.com/in/ch-varun/"
               target="_blank"
               rel="noreferrer"
               className="channel"
