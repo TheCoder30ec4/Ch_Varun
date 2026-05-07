@@ -1,7 +1,13 @@
 /sitemap.xml
   Content-Type: application/xml; charset=utf-8
 
-/blogs/sitemap.xml
+/sitemaps/pages.xml
+  Content-Type: application/xml; charset=utf-8
+
+/sitemaps/blogs.xml
+  Content-Type: application/xml; charset=utf-8
+
+/sitemaps/experience.xml
   Content-Type: application/xml; charset=utf-8
 
 /robots.txt

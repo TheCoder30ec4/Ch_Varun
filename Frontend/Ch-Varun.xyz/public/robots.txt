@@ -5,6 +5,8 @@ Disallow: /admin/
 Disallow: /assets/
 
 Sitemap: https://ch-varun.xyz/sitemap.xml
+Sitemap: https://ch-varun.xyz/sitemaps/blogs.xml
+Sitemap: https://ch-varun.xyz/sitemaps/experience.xml
 
 # Major crawlers
 User-agent: Googlebot
