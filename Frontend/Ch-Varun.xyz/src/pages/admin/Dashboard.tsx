@@ -1,72 +1,127 @@
-import { Users, Eye, MousePointerClick, TrendingUp, Clock } from 'lucide-react';
+import { Users, Eye, MousePointerClick, TrendingUp, TrendingDown, Clock, ArrowUpRight } from 'lucide-react';
 
 const STATS = [
-  { label: 'Total Views', value: '124.5K', change: '+12%', icon: Eye, trend: 'up' },
-  { label: 'Unique Visitors', value: '45.2K', change: '+8%', icon: Users, trend: 'up' },
-  { label: 'Bounce Rate', value: '42.3%', change: '-2%', icon: MousePointerClick, trend: 'down' },
-  { label: 'Avg. Time', value: '2m 14s', change: '+15s', icon: Clock, trend: 'up' },
+  { label: 'Total Views', value: '124.5K', change: '+12%', trend: 'up', icon: Eye },
+  { label: 'Unique Visitors', value: '45.2K', change: '+8%', trend: 'up', icon: Users },
+  { label: 'Bounce Rate', value: '42.3%', change: '-2%', trend: 'down', icon: MousePointerClick },
+  { label: 'Avg. Session', value: '2m 14s', change: '+15s', trend: 'up', icon: Clock },
 ];
+
+const TOP_PAGES = [
+  { path: '/works/project-alpha', views: '12.4K' },
+  { path: '/about', views: '8.2K' },
+  { path: '/blogs/ai-future', views: '6.5K' },
+  { path: '/contact', views: '4.1K' },
+];
+
+const ACTIVITY = [
+  { action: 'New visitor from India', time: '2m ago' },
+  { action: 'Blog post viewed 50 times', time: '15m ago' },
+  { action: 'Contact form submitted', time: '1h ago' },
+  { action: 'Portfolio project clicked', time: '2h ago' },
+];
+
+const card: React.CSSProperties = {
+  background: 'rgba(255,255,255,0.03)',
+  border: '1px solid rgba(255,255,255,0.08)',
+  borderRadius: 16,
+};
 
 export default function Dashboard() {
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <header>
-        <h1 className="text-3xl font-bold tracking-tight mb-2">Analytics Overview</h1>
-        <p className="text-white/50">Welcome back! Here's how your portfolio is performing.</p>
-      </header>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {STATS.map((stat, index) => {
+      {/* Header */}
+      <div>
+        <h1 style={{ fontSize: 26, fontWeight: 700, color: '#fff', margin: 0, letterSpacing: '-0.02em' }}>Analytics Overview</h1>
+        <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)', margin: '6px 0 0' }}>Welcome back, Varun. Here's how your portfolio is doing.</p>
+      </div>
+
+      {/* Stats */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
+        {STATS.map((stat) => {
           const Icon = stat.icon;
+          const isUp = stat.trend === 'up';
           return (
-            <div key={index} className="bg-white/[0.02] border border-white/10 rounded-2xl p-6 relative overflow-hidden group hover:bg-white/[0.04] transition-colors">
-              <div className="absolute -right-4 -top-4 w-24 h-24 bg-[var(--color-accent)]/5 rounded-full blur-2xl group-hover:bg-[var(--color-accent)]/10 transition-colors" />
-              
-              <div className="flex items-center justify-between mb-4 relative z-10">
-                <div className="w-10 h-10 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center">
-                  <Icon className="w-5 h-5 text-white/70" />
+            <div key={stat.label} style={{ ...card, padding: 20, position: 'relative', overflow: 'hidden' }}>
+              <div style={{ position: 'absolute', right: -20, top: -20, width: 100, height: 100, background: 'rgba(212,175,55,0.06)', borderRadius: '50%', filter: 'blur(20px)' }} />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                <div style={{ width: 38, height: 38, borderRadius: 10, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon style={{ width: 18, height: 18, color: 'rgba(255,255,255,0.5)' }} />
                 </div>
-                <div className={`flex items-center gap-1 text-sm font-medium ${stat.trend === 'up' ? 'text-[var(--color-accent)]' : 'text-red-400'}`}>
-                  {stat.trend === 'up' ? <TrendingUp className="w-4 h-4" /> : <TrendingUp className="w-4 h-4 rotate-180" />}
+                <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, color: isUp ? '#4ade80' : '#f87171', background: isUp ? 'rgba(74,222,128,0.1)' : 'rgba(248,113,113,0.1)', padding: '3px 8px', borderRadius: 20 }}>
+                  {isUp ? <TrendingUp style={{ width: 11, height: 11 }} /> : <TrendingDown style={{ width: 11, height: 11 }} />}
                   {stat.change}
-                </div>
+                </span>
               </div>
-              
-              <div className="relative z-10">
-                <p className="text-white/50 text-sm font-medium mb-1">{stat.label}</p>
-                <h3 className="text-3xl font-bold">{stat.value}</h3>
-              </div>
+              <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', margin: '0 0 4px', fontWeight: 500 }}>{stat.label}</p>
+              <p style={{ fontSize: 28, fontWeight: 700, color: '#fff', margin: 0 }}>{stat.value}</p>
             </div>
           );
         })}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-8">
-        {/* Placeholder for Main Chart */}
-        <div className="lg:col-span-2 bg-white/[0.02] border border-white/10 rounded-2xl p-6 h-[400px] flex flex-col">
-          <h3 className="text-lg font-semibold mb-6">Traffic Sources</h3>
-          <div className="flex-1 flex items-center justify-center border border-white/5 border-dashed rounded-xl bg-white/[0.01]">
-            <p className="text-white/30 text-sm">Chart integration goes here (e.g., Recharts)</p>
+      {/* Charts Row */}
+      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 20 }}>
+        {/* Traffic */}
+        <div style={card}>
+          <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div>
+              <p style={{ fontSize: 15, fontWeight: 600, color: '#fff', margin: 0 }}>Traffic Overview</p>
+              <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: '3px 0 0' }}>Visitors over the last 30 days</p>
+            </div>
+            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', padding: '4px 10px', borderRadius: 20 }}>Last 30 days</span>
+          </div>
+          <div style={{ padding: 24, height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed rgba(255,255,255,0.08)', margin: 20, borderRadius: 12, background: 'rgba(255,255,255,0.01)' }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+                <TrendingUp style={{ width: 20, height: 20, color: 'rgba(255,255,255,0.2)' }} />
+              </div>
+              <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.25)', margin: 0 }}>Connect Recharts or Chart.js</p>
+              <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.15)', margin: '4px 0 0' }}>to display live traffic data</p>
+            </div>
           </div>
         </div>
 
-        {/* Top Pages List */}
-        <div className="bg-white/[0.02] border border-white/10 rounded-2xl p-6 flex flex-col">
-          <h3 className="text-lg font-semibold mb-6">Top Pages</h3>
-          <div className="space-y-4 flex-1">
-            {[
-              { path: '/works/project-alpha', views: '12.4K' },
-              { path: '/about', views: '8.2K' },
-              { path: '/blogs/ai-future', views: '6.5K' },
-              { path: '/contact', views: '4.1K' },
-            ].map((page, i) => (
-              <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-white/[0.02] border border-white/5">
-                <span className="text-sm text-white/80 truncate pr-4">{page.path}</span>
-                <span className="text-sm font-medium text-[var(--color-accent)]">{page.views}</span>
+        {/* Top Pages */}
+        <div style={card}>
+          <div style={{ padding: '20px 20px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+            <p style={{ fontSize: 15, fontWeight: 600, color: '#fff', margin: 0 }}>Top Pages</p>
+            <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: '3px 0 0' }}>Most visited this month</p>
+          </div>
+          <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {TOP_PAGES.map((page, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                  <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.2)', fontFamily: 'monospace', width: 16, flexShrink: 0 }}>{i + 1}</span>
+                  <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{page.path}</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, marginLeft: 8 }}>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-accent)' }}>{page.views}</span>
+                  <ArrowUpRight style={{ width: 12, height: 12, color: 'rgba(255,255,255,0.15)' }} />
+                </div>
               </div>
             ))}
           </div>
+        </div>
+      </div>
+
+      {/* Recent Activity */}
+      <div style={card}>
+        <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+          <p style={{ fontSize: 15, fontWeight: 600, color: '#fff', margin: 0 }}>Recent Activity</p>
+          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: '3px 0 0' }}>Latest interactions with your portfolio</p>
+        </div>
+        <div style={{ padding: '8px 8px' }}>
+          {ACTIVITY.map((item, i) => (
+            <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderRadius: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--color-accent)', flexShrink: 0 }} />
+                <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>{item.action}</span>
+              </div>
+              <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.25)', flexShrink: 0 }}>{item.time}</span>
+            </div>
+          ))}
         </div>
       </div>
     </div>

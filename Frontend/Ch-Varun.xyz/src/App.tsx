@@ -2,6 +2,7 @@ import { Suspense, lazy, useState } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import SiteLayout from './components/ui/demo'
 import HomePage from './pages/HomePage'
+import ProtectedRoute from './components/ProtectedRoute'
 
 const LiquidGradient = lazy(() => import('./components/ui/flow-gradient-hero-section'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
@@ -20,6 +21,7 @@ const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'))
 const ManageWorks = lazy(() => import('./pages/admin/ManageWorks'))
 const ManageExperience = lazy(() => import('./pages/admin/ManageExperience'))
 const ManageBlogs = lazy(() => import('./pages/admin/ManageBlogs'))
+const AdminSettings = lazy(() => import('./pages/admin/Settings'))
 
 function MainLayout({ onChatOpen }: { onChatOpen: () => void }) {
   return (
@@ -67,13 +69,16 @@ function App() {
         <Route path="/admin/login" element={
           <Suspense fallback={null}><AdminLogin /></Suspense>
         } />
-        <Route path="/admin" element={
-          <Suspense fallback={null}><AdminLayout /></Suspense>
-        }>
-          <Route index element={<Suspense fallback={null}><AdminDashboard /></Suspense>} />
-          <Route path="works" element={<Suspense fallback={null}><ManageWorks /></Suspense>} />
-          <Route path="experience" element={<Suspense fallback={null}><ManageExperience /></Suspense>} />
-          <Route path="blogs" element={<Suspense fallback={null}><ManageBlogs /></Suspense>} />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/admin" element={
+            <Suspense fallback={null}><AdminLayout /></Suspense>
+          }>
+            <Route index element={<Suspense fallback={null}><AdminDashboard /></Suspense>} />
+            <Route path="works" element={<Suspense fallback={null}><ManageWorks /></Suspense>} />
+            <Route path="experience" element={<Suspense fallback={null}><ManageExperience /></Suspense>} />
+            <Route path="blogs" element={<Suspense fallback={null}><ManageBlogs /></Suspense>} />
+            <Route path="settings" element={<Suspense fallback={null}><AdminSettings /></Suspense>} />
+          </Route>
         </Route>
       </Routes>
 

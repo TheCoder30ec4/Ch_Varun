@@ -1,119 +1,137 @@
 import { useState } from 'react';
-import { Plus, Edit2, Trash2, Link as LinkIcon, Image as ImageIcon } from 'lucide-react';
+import { Plus, Edit2, Trash2, Link as LinkIcon, Image as ImageIcon, Briefcase, X } from 'lucide-react';
 
-// Mock data structure matching existing works
-const MOCK_WORKS = [
-  { id: 1, title: 'Project Alpha', description: 'AI driven web app', year: '2025', image: '/mock1.jpg' },
-  { id: 2, title: 'Beta E-commerce', description: 'Full stack store', year: '2024', image: '/mock2.jpg' },
+type Work = { id: number; title: string; description: string; year: string; tech: string; image: string };
+
+const MOCK: Work[] = [
+  { id: 1, title: 'Project Alpha', description: 'AI-driven web app with LLM integration', year: '2025', tech: 'React, Python, LangChain', image: '/mock1.jpg' },
+  { id: 2, title: 'Beta E-commerce', description: 'Full stack store with real-time inventory', year: '2024', tech: 'Next.js, Node, Postgres', image: '/mock2.jpg' },
+  { id: 3, title: 'ML Pipeline', description: 'Automated data processing and model training', year: '2024', tech: 'Python, FastAPI, Docker', image: '/mock3.jpg' },
 ];
 
+const card: React.CSSProperties = { background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16 };
+const inp: React.CSSProperties = { width: '100%', boxSizing: 'border-box', height: 42, padding: '0 14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#fff', fontSize: 13, outline: 'none' };
+const lbl: React.CSSProperties = { display: 'block', fontSize: 11, fontWeight: 500, color: 'rgba(255,255,255,0.45)', marginBottom: 6, letterSpacing: '0.05em', textTransform: 'uppercase' };
+
 export default function ManageWorks() {
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [works, setWorks] = useState<Work[]>(MOCK);
+  const [isOpen, setIsOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<Work | null>(null);
+
+  const openAdd = () => { setEditTarget(null); setIsOpen(true); };
+  const openEdit = (w: Work) => { setEditTarget(w); setIsOpen(true); };
+  const handleDelete = (id: number) => setWorks(works.filter(w => w.id !== id));
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const entry = { id: editTarget?.id ?? Date.now(), title: fd.get('title') as string, description: fd.get('description') as string, year: fd.get('year') as string, tech: fd.get('tech') as string, image: fd.get('image') as string };
+    setWorks(prev => editTarget ? prev.map(w => w.id === editTarget.id ? entry : w) : [entry, ...prev]);
+    setIsOpen(false);
+  };
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <header className="flex items-center justify-between">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight mb-2">Manage Works</h1>
-          <p className="text-white/50">Add, edit, or remove your portfolio projects.</p>
+          <h1 style={{ fontSize: 26, fontWeight: 700, color: '#fff', margin: 0, letterSpacing: '-0.02em' }}>Manage Works</h1>
+          <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)', margin: '6px 0 0' }}>Add, edit, or remove portfolio projects.</p>
         </div>
-        <button 
-          onClick={() => setIsModalOpen(true)}
-          className="bg-[var(--color-accent)] hover:bg-[var(--color-accent)]/80 text-black font-semibold py-2.5 px-4 rounded-xl flex items-center gap-2 transition-all"
-        >
-          <Plus className="w-5 h-5" />
-          Add New Project
+        <button onClick={openAdd} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 18px', background: 'var(--color-accent)', border: 'none', borderRadius: 10, color: '#000', fontWeight: 700, fontSize: 13, cursor: 'pointer', boxShadow: '0 4px 14px rgba(212,175,55,0.25)' }}>
+          <Plus style={{ width: 15, height: 15 }} /> Add Project
         </button>
-      </header>
-
-      {/* Projects Table/List */}
-      <div className="bg-white/[0.02] border border-white/10 rounded-2xl overflow-hidden">
-        <table className="w-full text-left text-sm text-white/70">
-          <thead className="bg-white/[0.05] border-b border-white/10 text-white font-medium">
-            <tr>
-              <th className="px-6 py-4">Project Details</th>
-              <th className="px-6 py-4">Year</th>
-              <th className="px-6 py-4">Media</th>
-              <th className="px-6 py-4 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-white/5">
-            {MOCK_WORKS.map((work) => (
-              <tr key={work.id} className="hover:bg-white/[0.02] transition-colors">
-                <td className="px-6 py-4">
-                  <p className="font-semibold text-white text-base mb-1">{work.title}</p>
-                  <p className="text-white/50 line-clamp-1">{work.description}</p>
-                </td>
-                <td className="px-6 py-4 font-medium">{work.year}</td>
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-2 text-[var(--color-accent)]/80">
-                    <ImageIcon className="w-4 h-4" />
-                    <span>Configured</span>
-                  </div>
-                </td>
-                <td className="px-6 py-4 text-right">
-                  <div className="flex items-center justify-end gap-2">
-                    <button className="p-2 hover:bg-white/10 rounded-lg text-white/70 hover:text-white transition-colors">
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button className="p-2 hover:bg-red-500/10 rounded-lg text-white/70 hover:text-red-400 transition-colors">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       </div>
 
-      {/* Add/Edit Modal (UI only) */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="w-full max-w-2xl bg-[#111] border border-white/10 rounded-2xl p-6 relative">
-            <h2 className="text-2xl font-bold mb-6">Add New Project</h2>
-            
-            <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); setIsModalOpen(false); }}>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-white/70 mb-1.5">Project Title</label>
-                  <input type="text" className="w-full bg-white/[0.03] border border-white/10 rounded-xl py-2.5 px-4 text-white focus:outline-none focus:border-[var(--color-accent)]/50" placeholder="e.g. NextGen AI" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-white/70 mb-1.5">Year</label>
-                  <input type="text" className="w-full bg-white/[0.03] border border-white/10 rounded-xl py-2.5 px-4 text-white focus:outline-none focus:border-[var(--color-accent)]/50" placeholder="2025" />
-                </div>
-              </div>
+      {/* Stats */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14 }}>
+        {[{ label: 'Total Projects', value: works.length }, { label: 'This Year', value: works.filter(w => w.year === '2025').length }, { label: 'Featured', value: 2 }].map(s => (
+          <div key={s.label} style={{ ...card, padding: 18, display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <Briefcase style={{ width: 18, height: 18, color: 'var(--color-accent)' }} />
+            </div>
+            <div>
+              <p style={{ fontSize: 24, fontWeight: 700, color: '#fff', margin: 0 }}>{s.value}</p>
+              <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', margin: '2px 0 0' }}>{s.label}</p>
+            </div>
+          </div>
+        ))}
+      </div>
 
+      {/* Table */}
+      <div style={card}>
+        <div style={{ padding: '18px 24px 14px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+          <p style={{ fontSize: 15, fontWeight: 600, color: '#fff', margin: 0 }}>All Projects</p>
+          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: '3px 0 0' }}>{works.length} projects in your portfolio</p>
+        </div>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <thead>
+              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                {['Project', 'Tech Stack', 'Year', 'Actions'].map((h, i) => (
+                  <th key={h} style={{ padding: '14px 20px', textAlign: i === 3 ? 'right' : 'left', fontSize: 11, fontWeight: 500, color: 'rgba(255,255,255,0.35)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {works.map(w => (
+                <tr key={w.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                  <td style={{ padding: '16px 20px' }}>
+                    <p style={{ fontWeight: 600, color: '#fff', margin: 0 }}>{w.title}</p>
+                    <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: '3px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 260 }}>{w.description}</p>
+                  </td>
+                  <td style={{ padding: '16px 20px' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                      {w.tech.split(', ').slice(0, 2).map(t => (
+                        <span key={t} style={{ fontSize: 11, padding: '3px 8px', borderRadius: 6, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.7)' }}>{t}</span>
+                      ))}
+                    </div>
+                  </td>
+                  <td style={{ padding: '16px 20px' }}>
+                    <span style={{ fontSize: 12, padding: '4px 10px', borderRadius: 20, border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.6)' }}>{w.year}</span>
+                  </td>
+                  <td style={{ padding: '16px 20px', textAlign: 'right' }}>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+                      <button onClick={() => openEdit(w)} style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Edit2 style={{ width: 13, height: 13 }} />
+                      </button>
+                      <button onClick={() => handleDelete(w.id)} style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.15)', color: '#f87171', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Trash2 style={{ width: 13, height: 13 }} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Modal */}
+      {isOpen && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }} onClick={() => setIsOpen(false)}>
+          <div style={{ width: '100%', maxWidth: 560, background: '#0f0f0f', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 20, padding: 28, maxHeight: '90vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
               <div>
-                <label className="block text-sm font-medium text-white/70 mb-1.5">Short Description</label>
-                <textarea rows={3} className="w-full bg-white/[0.03] border border-white/10 rounded-xl py-2.5 px-4 text-white focus:outline-none focus:border-[var(--color-accent)]/50 resize-none" placeholder="Brief summary of the project..." />
+                <h2 style={{ fontSize: 18, fontWeight: 700, color: '#fff', margin: 0 }}>{editTarget ? 'Edit Project' : 'Add New Project'}</h2>
+                <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: '4px 0 0' }}>Fill in the project details below.</p>
               </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-white/70 mb-1.5">Live Link</label>
-                  <div className="relative">
-                    <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-                    <input type="url" className="w-full bg-white/[0.03] border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white focus:outline-none focus:border-[var(--color-accent)]/50" placeholder="https://" />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-white/70 mb-1.5">Thumbnail URL / Path</label>
-                  <div className="relative">
-                    <ImageIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-                    <input type="text" className="w-full bg-white/[0.03] border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white focus:outline-none focus:border-[var(--color-accent)]/50" placeholder="/assets/image.jpg" />
-                  </div>
-                </div>
+              <button onClick={() => setIsOpen(false)} style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: 'none', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X style={{ width: 14, height: 14 }} /></button>
+            </div>
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                <div><label style={lbl}>Title</label><input name="title" defaultValue={editTarget?.title} placeholder="NextGen AI" required style={inp} /></div>
+                <div><label style={lbl}>Year</label><input name="year" defaultValue={editTarget?.year} placeholder="2025" required style={inp} /></div>
               </div>
-
-              <div className="flex justify-end gap-3 mt-8">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 rounded-xl font-medium text-white/70 hover:text-white hover:bg-white/5 transition-colors">
-                  Cancel
-                </button>
-                <button type="submit" className="bg-[var(--color-accent)] hover:bg-[var(--color-accent)]/80 text-black font-semibold px-6 py-2.5 rounded-xl transition-colors">
-                  Save Project
-                </button>
+              <div><label style={lbl}>Description</label><textarea name="description" defaultValue={editTarget?.description} placeholder="Brief summary..." rows={3} style={{ ...inp, height: 'auto', padding: '10px 14px', resize: 'none' }} /></div>
+              <div><label style={lbl}>Tech Stack</label><input name="tech" defaultValue={editTarget?.tech} placeholder="React, Python, LangChain" style={inp} /></div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                <div><label style={lbl}><LinkIcon style={{ display: 'inline', width: 11, height: 11, marginRight: 4 }} />Live Link</label><input name="liveLink" placeholder="https://" type="url" style={inp} /></div>
+                <div><label style={lbl}><ImageIcon style={{ display: 'inline', width: 11, height: 11, marginRight: 4 }} />Thumbnail</label><input name="image" defaultValue={editTarget?.image} placeholder="/assets/image.jpg" style={inp} /></div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
+                <button type="button" onClick={() => setIsOpen(false)} style={{ padding: '9px 18px', borderRadius: 10, background: 'transparent', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.6)', fontSize: 13, cursor: 'pointer' }}>Cancel</button>
+                <button type="submit" style={{ padding: '9px 20px', borderRadius: 10, background: 'var(--color-accent)', border: 'none', color: '#000', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>{editTarget ? 'Update Project' : 'Save Project'}</button>
               </div>
             </form>
           </div>

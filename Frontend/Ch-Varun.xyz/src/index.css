@@ -447,7 +447,7 @@ body,
 /* When gradient is used as background, ensure page content scrolls over it */
 .app-content-over-gradient {
   position: relative;
-  z-index: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
   top: 0;
