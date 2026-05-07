@@ -38,11 +38,6 @@ export default function HomePage() {
       {/* Scroll cue */}
       <div className="scroll-cue" aria-hidden="true">scroll · explore</div>
 
-      {/* Replay button */}
-      <button className="replay" id="replay-btn">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v5h-5" /></svg>
-        Replay intro
-      </button>
     </section>
   );
 }
