@@ -21,6 +21,7 @@ const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'))
 const ManageWorks = lazy(() => import('./pages/admin/ManageWorks'))
 const ManageExperience = lazy(() => import('./pages/admin/ManageExperience'))
 const ManageBlogs = lazy(() => import('./pages/admin/ManageBlogs'))
+const TestimonialsPage = lazy(() => import('./components/ui/testimonial-v2'))
 const AdminSettings = lazy(() => import('./pages/admin/Settings'))
 
 function MainLayout({ onChatOpen }: { onChatOpen: () => void }) {
@@ -35,6 +36,9 @@ function MainLayout({ onChatOpen }: { onChatOpen: () => void }) {
           </section>
           <section className="page-panel" data-page-id="works">
             <Suspense fallback={null}><WorksPage /></Suspense>
+          </section>
+          <section className="page-panel" data-page-id="testimonials">
+            <Suspense fallback={null}><TestimonialsPage /></Suspense>
           </section>
           <section className="page-panel" data-page-id="blogs">
             <Suspense fallback={null}><BlogsPage /></Suspense>
