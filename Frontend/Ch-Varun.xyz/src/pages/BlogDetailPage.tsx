@@ -133,6 +133,18 @@ export default function BlogDetailPage() {
     };
   }, [blog]);
 
+  useEffect(() => {
+    const id = 'linkedin-badge-script';
+    if (!document.getElementById(id)) {
+      const script = document.createElement('script');
+      script.id = id;
+      script.src = 'https://platform.linkedin.com/badges/js/profile.js';
+      script.async = true;
+      script.defer = true;
+      document.body.appendChild(script);
+    }
+  }, []);
+
   if (!blog) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--color-bg, #0a0a0a)' }}>
@@ -215,6 +227,23 @@ export default function BlogDetailPage() {
           font-size: 1.05rem; color: rgba(255,255,255,0.65);
         }
 
+        .bd-author-bar {
+          display: flex; align-items: center; justify-content: space-between;
+          flex-wrap: wrap; gap: 1.5rem;
+          padding: 2rem 0; margin: 2.5rem 0 0;
+          border-top: 1px solid rgba(255,255,255,0.06);
+        }
+        .bd-socials { display: flex; align-items: center; gap: 0.75rem; }
+        .bd-social-link {
+          display: flex; align-items: center; justify-content: center;
+          width: 36px; height: 36px; border-radius: 10px;
+          background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+          color: rgba(255,255,255,0.5); transition: color 0.2s, border-color 0.2s, background 0.2s;
+          text-decoration: none;
+        }
+        .bd-social-link:hover { color: #fff; border-color: rgba(255,255,255,0.25); background: rgba(255,255,255,0.09); }
+        .bd-linkedin-badge .LI-profile-badge { transform-origin: left center; }
+
         .bd-related-label {
           font-family: var(--font-mono); font-size: 0.68rem;
           letter-spacing: 0.14em; text-transform: uppercase;
@@ -272,6 +301,37 @@ export default function BlogDetailPage() {
         {paragraphs.map((p, i) => (
           <p key={i} className="bd-paragraph">{p}</p>
         ))}
+
+        {/* Author bar with LinkedIn badge + socials */}
+        <div className="bd-author-bar">
+          <div className="bd-linkedin-badge">
+            <div
+              className="badge-base LI-profile-badge"
+              data-locale="en_US"
+              data-size="medium"
+              data-theme="dark"
+              data-type="HORIZONTAL"
+              data-vanity="ch-varun"
+              data-version="v1"
+            >
+              <a className="badge-base__link LI-simple-link" href="https://in.linkedin.com/in/ch-varun?trk=profile-badge" target="_blank" rel="noreferrer">Varun Ch</a>
+            </div>
+          </div>
+          <div className="bd-socials">
+            <a href="https://github.com/TheCoder30ec4" className="bd-social-link" title="GitHub" target="_blank" rel="noreferrer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.6.5.5 5.6.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.8-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2.9-.3 2-.4 3-.4s2.1.1 3 .4c2.3-1.5 3.3-1.2 3.3-1.2.7 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.5-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.6 18.4.5 12 .5z"/></svg>
+            </a>
+            <a href="https://www.linkedin.com/in/ch-varun/" className="bd-social-link" title="LinkedIn" target="_blank" rel="noreferrer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 2h-17C2.7 2 2 2.7 2 3.5v17c0 .8.7 1.5 1.5 1.5h17c.8 0 1.5-.7 1.5-1.5v-17c0-.8-.7-1.5-1.5-1.5zM8 19H5V9h3v10zM6.5 7.7C5.5 7.7 4.7 6.9 4.7 6S5.5 4.3 6.5 4.3 8.3 5.1 8.3 6 7.5 7.7 6.5 7.7zM19 19h-3v-5.3c0-1.3-.5-2.1-1.6-2.1-1.2 0-1.9.8-1.9 2.1V19h-3V9h3v1.4c.4-.7 1.5-1.6 3.1-1.6 2.3 0 3.5 1.4 3.5 4.2V19z"/></svg>
+            </a>
+            <a href="https://twitter.com/chvarun" className="bd-social-link" title="X / Twitter" target="_blank" rel="noreferrer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            </a>
+            <a href="mailto:varun30ec4@gmail.com" className="bd-social-link" title="Email">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+            </a>
+          </div>
+        </div>
 
         {related.length > 0 && (
           <>
