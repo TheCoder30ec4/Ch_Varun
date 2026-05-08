@@ -349,6 +349,7 @@ const CircleMenu = ({
                   'psst.. click me 👆',
                   "that's varun alright 🧠 check experience!",
                   'fresh projects, zero bugs* 🤞 (*allegedly)',
+                  'kind words from people who survived working with me 🙌',
                   'words words words ✍️ click a blog!',
                   "don't be shy, say hi 📬",
                 ] as const)[activeIndex] ?? 'psst.. click me 👆'}
