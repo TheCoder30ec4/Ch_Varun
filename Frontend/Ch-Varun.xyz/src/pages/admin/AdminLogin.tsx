@@ -1,30 +1,35 @@
 import { Suspense, lazy, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, Mail, ArrowRight, Eye, EyeOff, AlertCircle, ShieldCheck } from 'lucide-react';
-import { login } from '../../lib/auth';
+import { KeyRound, Mail, ArrowRight, AlertCircle, ShieldCheck } from 'lucide-react';
+import { login, ApiError } from '../../lib/auth';
 
 const LiquidGradient = lazy(() => import('../../components/ui/flow-gradient-hero-section'));
 
 export default function AdminLogin() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [code, setCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      if (login(email, password)) {
-        navigate('/admin');
+    try {
+      await login(email, code);
+      navigate('/admin');
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setError('Invalid email or authenticator code.');
+      } else if (err instanceof ApiError) {
+        setError(err.message);
       } else {
-        setError('Invalid email or password.');
+        setError('Could not reach the server. Is the API running?');
       }
-    }, 600);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -104,46 +109,39 @@ export default function AdminLogin() {
                 </div>
               </div>
 
-              {/* Password */}
+              {/* Authenticator code */}
               <div style={{ marginBottom: 24 }}>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'rgba(255,255,255,0.5)', marginBottom: 8, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                  Password
+                  Authenticator Code
                 </label>
                 <div style={{ position: 'relative' }}>
-                  <Lock style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', width: 15, height: 15, color: 'rgba(255,255,255,0.25)' }} />
+                  <KeyRound style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', width: 15, height: 15, color: 'rgba(255,255,255,0.25)' }} />
                   <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    placeholder="••••••••••••"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={6}
+                    value={code}
+                    onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
+                    placeholder="123456"
                     required
-                    autoComplete="current-password"
+                    autoComplete="one-time-code"
                     style={{
                       width: '100%', boxSizing: 'border-box',
-                      height: 44, paddingLeft: 40, paddingRight: 44,
+                      height: 44, paddingLeft: 40, paddingRight: 16,
                       background: 'rgba(255,255,255,0.05)',
                       border: '1px solid rgba(255,255,255,0.1)',
-                      borderRadius: 12, color: '#fff', fontSize: 14,
+                      borderRadius: 12, color: '#fff', fontSize: 16,
+                      letterSpacing: '0.3em',
                       outline: 'none', transition: 'border-color 0.2s',
                     }}
                     onFocus={e => e.target.style.borderColor = 'rgba(212,175,55,0.5)'}
                     onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    style={{
-                      position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)',
-                      background: 'none', border: 'none', cursor: 'pointer',
-                      color: 'rgba(255,255,255,0.3)', padding: 0, display: 'flex',
-                    }}
-                  >
-                    {showPassword
-                      ? <EyeOff style={{ width: 15, height: 15 }} />
-                      : <Eye style={{ width: 15, height: 15 }} />
-                    }
-                  </button>
                 </div>
+                <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', margin: '8px 0 0' }}>
+                  6-digit code from your authenticator app.
+                </p>
               </div>
 
               {/* Error */}

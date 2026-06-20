@@ -3,14 +3,15 @@
 
   <sitemap>
     <loc>https://ch-varun.xyz/sitemaps/pages.xml</loc>
+    <lastmod>2026-06-17</lastmod>
   </sitemap>
-
   <sitemap>
     <loc>https://ch-varun.xyz/sitemaps/blogs.xml</loc>
+    <lastmod>2026-06-17</lastmod>
   </sitemap>
-
   <sitemap>
     <loc>https://ch-varun.xyz/sitemaps/experience.xml</loc>
+    <lastmod>2026-06-17</lastmod>
   </sitemap>
 
 </sitemapindex>

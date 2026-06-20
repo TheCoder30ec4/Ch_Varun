@@ -1,6 +1,7 @@
 import { useRef, useEffect, useState } from 'react';
 import { Home, User, Briefcase, BookOpen, Mail } from 'lucide-react';
 import { CircleMenu } from './circle-menu';
+import { api, resolveUrl, type SiteSettings } from '../../lib/api';
 
 const navItems = [
   { label: 'Home',       id: 'home',    icon: <Home size={16} /> },
@@ -19,7 +20,15 @@ export default function SiteLayout({ children, onChatOpen }: SiteLayoutProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [clock, setClock] = useState('');
+  const [site, setSite] = useState<SiteSettings | null>(null);
   const isNavigatingRef = useRef(false);
+
+  // Live site settings (resume link, availability, location). Fails silently.
+  useEffect(() => {
+    let alive = true;
+    api.settings.get().then(s => { if (alive) setSite(s); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   // Live clock
   useEffect(() => {
@@ -95,11 +104,22 @@ export default function SiteLayout({ children, onChatOpen }: SiteLayoutProps) {
           <span style={{ fontWeight: 700, color: 'var(--color-text)' }}>CH&nbsp;VARUN</span>
         </div>
         <div className="meta">
-          <span>HYDERABAD, IN</span>
+          <span>{site?.location?.toUpperCase() || 'HYDERABAD, IN'}</span>
           <span className="sep" />
           <span className="clock">{clock}</span>
           <span className="sep" />
-          <span style={{ color: '#22c55e' }}>● AVAILABLE</span>
+          {site?.resume_url ? (
+            <a
+              href={resolveUrl(site.resume_url) ?? '#'}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: 'var(--color-accent)', textDecoration: 'none', fontWeight: 600 }}
+            >
+              ↓ RESUME
+            </a>
+          ) : (site?.open_to_work ?? true) ? (
+            <span style={{ color: '#22c55e' }}>● AVAILABLE</span>
+          ) : null}
         </div>
       </div>
 

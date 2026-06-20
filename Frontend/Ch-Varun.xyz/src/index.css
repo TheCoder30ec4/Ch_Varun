@@ -2038,6 +2038,32 @@ body,
   color: var(--color-text-35);
 }
 
+.field input:disabled,
+.field textarea:disabled {
+  color: var(--color-text-50);
+  cursor: not-allowed;
+}
+
+.contact-form .form-status {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.contact-form .form-status.success {
+  color: #a7f3d0;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.24);
+}
+
+.contact-form .form-status.error {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.24);
+}
+
 .contact-form .submit {
   align-self: flex-start;
   font-family: var(--font-mono);
@@ -2059,6 +2085,11 @@ body,
 .contact-form .submit:hover {
   border-color: var(--color-border-hover);
   background: var(--color-surface-15);
+}
+
+.contact-form .submit:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
 }
 
 /* =======================================================================

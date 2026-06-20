@@ -1,38 +1,86 @@
-import { useState } from 'react';
-import { Plus, Edit2, Trash2, Link as LinkIcon, Image as ImageIcon, Briefcase, X } from 'lucide-react';
-
-type Work = { id: number; title: string; description: string; year: string; tech: string; image: string };
-
-const MOCK: Work[] = [
-  { id: 1, title: 'Project Alpha', description: 'AI-driven web app with LLM integration', year: '2025', tech: 'React, Python, LangChain', image: '/mock1.jpg' },
-  { id: 2, title: 'Beta E-commerce', description: 'Full stack store with real-time inventory', year: '2024', tech: 'Next.js, Node, Postgres', image: '/mock2.jpg' },
-  { id: 3, title: 'ML Pipeline', description: 'Automated data processing and model training', year: '2024', tech: 'Python, FastAPI, Docker', image: '/mock3.jpg' },
-];
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, Edit2, Trash2, Link as LinkIcon, Briefcase, X, Loader2 } from 'lucide-react';
+import { api, type Work } from '../../lib/api';
+import { slugify, errMessage, parseList } from '../../lib/adminHelpers';
+import { logout } from '../../lib/auth';
 
 const card: React.CSSProperties = { background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16 };
 const inp: React.CSSProperties = { width: '100%', boxSizing: 'border-box', height: 42, padding: '0 14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#fff', fontSize: 13, outline: 'none' };
 const lbl: React.CSSProperties = { display: 'block', fontSize: 11, fontWeight: 500, color: 'rgba(255,255,255,0.45)', marginBottom: 6, letterSpacing: '0.05em', textTransform: 'uppercase' };
 
 export default function ManageWorks() {
-  const [works, setWorks] = useState<Work[]>(MOCK);
+  const navigate = useNavigate();
+  const [works, setWorks] = useState<Work[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Work | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const reauth = (msg: string) => {
+    if (msg.includes('session expired')) { logout(); navigate('/admin/login'); }
+  };
+
+  const load = async () => {
+    setLoading(true); setError('');
+    try {
+      setWorks(await api.works.list());
+    } catch (err) {
+      const m = errMessage(err); setError(m); reauth(m);
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => { load(); }, []);
 
   const openAdd = () => { setEditTarget(null); setIsOpen(true); };
   const openEdit = (w: Work) => { setEditTarget(w); setIsOpen(true); };
-  const handleDelete = (id: number) => setWorks(works.filter(w => w.id !== id));
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleDelete = async (w: Work) => {
+    if (!confirm(`Delete "${w.title}"? This cannot be undone.`)) return;
+    const prev = works;
+    setWorks(works.filter(x => x.id !== w.id)); // optimistic
+    try {
+      await api.works.remove(w.id);
+    } catch (err) {
+      setWorks(prev); const m = errMessage(err); setError(m); reauth(m);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setSaving(true); setError('');
     const fd = new FormData(e.currentTarget);
-    const entry = { id: editTarget?.id ?? Date.now(), title: fd.get('title') as string, description: fd.get('description') as string, year: fd.get('year') as string, tech: fd.get('tech') as string, image: fd.get('image') as string };
-    setWorks(prev => editTarget ? prev.map(w => w.id === editTarget.id ? entry : w) : [entry, ...prev]);
-    setIsOpen(false);
+    const title = (fd.get('title') as string).trim();
+    const payload = {
+      slug: (fd.get('slug') as string).trim() || slugify(title),
+      title,
+      role: (fd.get('role') as string).trim(),
+      description: (fd.get('description') as string).trim() || null,
+      bullets: parseList(fd.get('bullets') as string),
+      tags: parseList(fd.get('tags') as string),
+      link: (fd.get('link') as string).trim() || null,
+      sort_order: Number(fd.get('sort_order')) || 0,
+    };
+    try {
+      if (editTarget) {
+        const updated = await api.works.update(editTarget.id, payload);
+        setWorks(works.map(w => w.id === updated.id ? updated : w));
+      } else {
+        const created = await api.works.create(payload);
+        setWorks([created, ...works]);
+      }
+      setIsOpen(false);
+    } catch (err) {
+      const m = errMessage(err); setError(m); reauth(m);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <h1 style={{ fontSize: 26, fontWeight: 700, color: '#fff', margin: 0, letterSpacing: '-0.02em' }}>Manage Works</h1>
@@ -43,9 +91,12 @@ export default function ManageWorks() {
         </button>
       </div>
 
-      {/* Stats */}
+      {error && (
+        <div style={{ padding: '10px 14px', borderRadius: 10, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', color: '#f87171', fontSize: 13 }}>{error}</div>
+      )}
+
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14 }}>
-        {[{ label: 'Total Projects', value: works.length }, { label: 'This Year', value: works.filter(w => w.year === '2025').length }, { label: 'Featured', value: 2 }].map(s => (
+        {[{ label: 'Total Projects', value: works.length }, { label: 'With Live Link', value: works.filter(w => w.link).length }, { label: 'Tags Used', value: new Set(works.flatMap(w => w.tags)).size }].map(s => (
           <div key={s.label} style={{ ...card, padding: 18, display: 'flex', alignItems: 'center', gap: 14 }}>
             <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <Briefcase style={{ width: 18, height: 18, color: 'var(--color-accent)' }} />
@@ -58,58 +109,62 @@ export default function ManageWorks() {
         ))}
       </div>
 
-      {/* Table */}
       <div style={card}>
         <div style={{ padding: '18px 24px 14px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
           <p style={{ fontSize: 15, fontWeight: 600, color: '#fff', margin: 0 }}>All Projects</p>
           <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: '3px 0 0' }}>{works.length} projects in your portfolio</p>
         </div>
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                {['Project', 'Tech Stack', 'Year', 'Actions'].map((h, i) => (
-                  <th key={h} style={{ padding: '14px 20px', textAlign: i === 3 ? 'right' : 'left', fontSize: 11, fontWeight: 500, color: 'rgba(255,255,255,0.35)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {works.map(w => (
-                <tr key={w.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                  <td style={{ padding: '16px 20px' }}>
-                    <p style={{ fontWeight: 600, color: '#fff', margin: 0 }}>{w.title}</p>
-                    <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: '3px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 260 }}>{w.description}</p>
-                  </td>
-                  <td style={{ padding: '16px 20px' }}>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                      {w.tech.split(', ').slice(0, 2).map(t => (
-                        <span key={t} style={{ fontSize: 11, padding: '3px 8px', borderRadius: 6, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.7)' }}>{t}</span>
-                      ))}
-                    </div>
-                  </td>
-                  <td style={{ padding: '16px 20px' }}>
-                    <span style={{ fontSize: 12, padding: '4px 10px', borderRadius: 20, border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.6)' }}>{w.year}</span>
-                  </td>
-                  <td style={{ padding: '16px 20px', textAlign: 'right' }}>
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
-                      <button onClick={() => openEdit(w)} style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Edit2 style={{ width: 13, height: 13 }} />
-                      </button>
-                      <button onClick={() => handleDelete(w.id)} style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.15)', color: '#f87171', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Trash2 style={{ width: 13, height: 13 }} />
-                      </button>
-                    </div>
-                  </td>
+        {loading ? (
+          <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.4)' }}><Loader2 className="spin" style={{ width: 20, height: 20, animation: 'spin 0.8s linear infinite' }} /></div>
+        ) : works.length === 0 ? (
+          <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.3)', fontSize: 13 }}>No projects yet. Add your first one.</div>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                  {['Project', 'Tags', 'Role', 'Actions'].map((h, i) => (
+                    <th key={h} style={{ padding: '14px 20px', textAlign: i === 3 ? 'right' : 'left', fontSize: 11, fontWeight: 500, color: 'rgba(255,255,255,0.35)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{h}</th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {works.map(w => (
+                  <tr key={w.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                    <td style={{ padding: '16px 20px' }}>
+                      <p style={{ fontWeight: 600, color: '#fff', margin: 0 }}>{w.title}</p>
+                      <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: '3px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 260 }}>{w.description}</p>
+                    </td>
+                    <td style={{ padding: '16px 20px' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {w.tags.slice(0, 3).map(t => (
+                          <span key={t} style={{ fontSize: 11, padding: '3px 8px', borderRadius: 6, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.7)' }}>{t}</span>
+                        ))}
+                      </div>
+                    </td>
+                    <td style={{ padding: '16px 20px' }}>
+                      <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>{w.role}</span>
+                    </td>
+                    <td style={{ padding: '16px 20px', textAlign: 'right' }}>
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+                        <button onClick={() => openEdit(w)} style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <Edit2 style={{ width: 13, height: 13 }} />
+                        </button>
+                        <button onClick={() => handleDelete(w)} style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.15)', color: '#f87171', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <Trash2 style={{ width: 13, height: 13 }} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
-      {/* Modal */}
       {isOpen && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }} onClick={() => setIsOpen(false)}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }} onClick={() => !saving && setIsOpen(false)}>
           <div style={{ width: '100%', maxWidth: 560, background: '#0f0f0f', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 20, padding: 28, maxHeight: '90vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
               <div>
@@ -121,22 +176,30 @@ export default function ManageWorks() {
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                 <div><label style={lbl}>Title</label><input name="title" defaultValue={editTarget?.title} placeholder="NextGen AI" required style={inp} /></div>
-                <div><label style={lbl}>Year</label><input name="year" defaultValue={editTarget?.year} placeholder="2025" required style={inp} /></div>
+                <div><label style={lbl}>Role</label><input name="role" defaultValue={editTarget?.role} placeholder="Startup Labs" required style={inp} /></div>
               </div>
-              <div><label style={lbl}>Description</label><textarea name="description" defaultValue={editTarget?.description} placeholder="Brief summary..." rows={3} style={{ ...inp, height: 'auto', padding: '10px 14px', resize: 'none' }} /></div>
-              <div><label style={lbl}>Tech Stack</label><input name="tech" defaultValue={editTarget?.tech} placeholder="React, Python, LangChain" style={inp} /></div>
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 14 }}>
+                <div><label style={lbl}>Slug (optional)</label><input name="slug" defaultValue={editTarget?.slug} placeholder="auto from title" style={inp} /></div>
+                <div><label style={lbl}>Sort Order</label><input name="sort_order" type="number" defaultValue={editTarget?.sort_order ?? 0} style={inp} /></div>
+              </div>
+              <div><label style={lbl}>Description</label><textarea name="description" defaultValue={editTarget?.description ?? ''} placeholder="Brief summary..." rows={3} style={{ ...inp, height: 'auto', padding: '10px 14px', resize: 'none' }} /></div>
+              <div><label style={lbl}>Bullets (comma-separated)</label><input name="bullets" defaultValue={editTarget?.bullets.join(', ')} placeholder="Built X, Shipped Y" style={inp} /></div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                <div><label style={lbl}><LinkIcon style={{ display: 'inline', width: 11, height: 11, marginRight: 4 }} />Live Link</label><input name="liveLink" placeholder="https://" type="url" style={inp} /></div>
-                <div><label style={lbl}><ImageIcon style={{ display: 'inline', width: 11, height: 11, marginRight: 4 }} />Thumbnail</label><input name="image" defaultValue={editTarget?.image} placeholder="/assets/image.jpg" style={inp} /></div>
+                <div><label style={lbl}>Tags (comma-separated)</label><input name="tags" defaultValue={editTarget?.tags.join(', ')} placeholder="React, Python" style={inp} /></div>
+                <div><label style={lbl}><LinkIcon style={{ display: 'inline', width: 11, height: 11, marginRight: 4 }} />Live Link</label><input name="link" defaultValue={editTarget?.link ?? ''} placeholder="https://" type="url" style={inp} /></div>
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-                <button type="button" onClick={() => setIsOpen(false)} style={{ padding: '9px 18px', borderRadius: 10, background: 'transparent', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.6)', fontSize: 13, cursor: 'pointer' }}>Cancel</button>
-                <button type="submit" style={{ padding: '9px 20px', borderRadius: 10, background: 'var(--color-accent)', border: 'none', color: '#000', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>{editTarget ? 'Update Project' : 'Save Project'}</button>
+                <button type="button" onClick={() => setIsOpen(false)} disabled={saving} style={{ padding: '9px 18px', borderRadius: 10, background: 'transparent', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.6)', fontSize: 13, cursor: 'pointer' }}>Cancel</button>
+                <button type="submit" disabled={saving} style={{ padding: '9px 20px', borderRadius: 10, background: 'var(--color-accent)', border: 'none', color: '#000', fontWeight: 700, fontSize: 13, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1, display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {saving && <Loader2 style={{ width: 14, height: 14, animation: 'spin 0.8s linear infinite' }} />}
+                  {editTarget ? 'Update Project' : 'Save Project'}
+                </button>
               </div>
             </form>
           </div>
         </div>
       )}
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

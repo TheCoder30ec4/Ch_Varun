@@ -1,12 +1,10 @@
-import { Suspense, lazy } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { logout } from '../lib/auth';
+import { useIdleSession } from '../lib/useIdleSession';
 import { LayoutDashboard, Briefcase, FileText, Settings, LogOut, Code, UserCircle, ChevronRight } from 'lucide-react';
 import { Badge } from '../components/ui/badge';
 import { Separator } from '../components/ui/separator';
 import { Button } from '../components/ui/button';
-
-const LiquidGradient = lazy(() => import('../components/ui/flow-gradient-hero-section'));
 
 const SIDEBAR_W = 240;
 
@@ -23,9 +21,18 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   const currentPage = NAV_ITEMS.find(n => n.path === location.pathname)?.label ?? 'Admin';
 
+  // 15-min idle timeout + silent refresh while active.
+  useIdleSession();
+
+  const handleSignOut = async () => {
+    await logout();
+    navigate('/admin/login', { replace: true });
+  };
+
   return (
     <>
-      <Suspense fallback={null}><LiquidGradient asBackground /></Suspense>
+      {/* Static, calm background — keeps focus on the data, not motion */}
+      <div style={{ position: 'fixed', inset: 0, zIndex: 0, background: '#0a0a0b' }} />
 
       {/* Root shell */}
       <div style={{ position: 'relative', zIndex: 10, display: 'flex', minHeight: '100vh', width: '100%', color: '#fff' }}>
@@ -35,8 +42,7 @@ export default function AdminLayout() {
           position: 'fixed', top: 0, left: 0, bottom: 0,
           width: SIDEBAR_W,
           display: 'flex', flexDirection: 'column',
-          background: 'rgba(0,0,0,0.75)',
-          backdropFilter: 'blur(20px)',
+          background: '#0d0d0f',
           borderRight: '1px solid rgba(255,255,255,0.07)',
           zIndex: 20,
         }}>
@@ -113,7 +119,7 @@ export default function AdminLayout() {
             </div>
             <Button
               variant="ghost"
-              onClick={() => { logout(); navigate('/admin/login'); }}
+              onClick={handleSignOut}
               className="w-full justify-start gap-3 px-3 py-2.5 text-red-400/70 hover:text-red-400 hover:bg-red-500/10 rounded-xl text-sm h-auto"
             >
               <LogOut className="w-4 h-4" />
@@ -130,8 +136,7 @@ export default function AdminLayout() {
             display: 'flex', alignItems: 'center', gap: 8,
             padding: '14px 32px',
             borderBottom: '1px solid rgba(255,255,255,0.07)',
-            background: 'rgba(0,0,0,0.5)',
-            backdropFilter: 'blur(16px)',
+            background: '#0a0a0b',
           }}>
             <Link to="/admin" style={{ fontSize: 13, color: 'rgba(255,255,255,0.3)', textDecoration: 'none' }}
               onMouseEnter={e => (e.currentTarget.style.color = '#fff')}

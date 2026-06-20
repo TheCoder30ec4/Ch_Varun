@@ -3,7 +3,8 @@ import RabbitPet, { type RabbitTarget } from '../components/ui/rabbit-pet';
 import { GitHubCalendar } from 'react-github-calendar';
 const isMobile = () => typeof window !== 'undefined' && window.innerWidth < 768;
 import { HorizontalExperience } from '../components/ui/horizontal-experience';
-import { experiences } from '../data/experiences';
+import { useExperiences } from '../lib/content';
+import heroAsset from '../assets/Hero-Assest.webp';
 
 const BIO_TEXT =
   "Passionate about crafting AI-driven solutions that solve real-world problems. I combine machine learning, automation, and cloud technologies to build systems that are both powerful and elegant — from concept to production.";
@@ -38,7 +39,7 @@ export default function AboutPage() {
   const metaRef = useRef<HTMLDivElement>(null);
   const portraitRef = useRef<HTMLImageElement>(null);
   const githubCalendarRef = useRef<HTMLDivElement>(null);
-  // experiences imported from shared data file
+  const { experiences } = useExperiences();
 
   const experienceRefs = useMemo(() => {
     return experiences.map(() => createRef<HTMLDivElement>());
@@ -100,7 +101,7 @@ export default function AboutPage() {
         <div className="portrait">
           <img
             ref={portraitRef}
-            src="https://ui-avatars.com/api/?name=Ch+Varun&background=1a1a1a&color=d4af37&size=400&font-size=0.35&bold=true"
+            src={heroAsset}
             alt="Varun Chaduvula"
           />
           <span className="label">Ch Varun</span>

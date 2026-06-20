@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { blogs } from '../data/blogs';
+import { useBlogs } from '../lib/content';
+import MarkdownContent from '../components/ui/MarkdownContent';
 
 function setMeta(property: string, content: string) {
   let el = document.querySelector<HTMLMetaElement>(`meta[property="${property}"],meta[name="${property}"]`);
@@ -19,6 +20,7 @@ function setMeta(property: string, content: string) {
 export default function BlogDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { blogs } = useBlogs();
   const blog = blogs.find(b => b.slug === slug);
   const schemaRef = useRef<HTMLScriptElement | null>(null);
 
@@ -157,7 +159,6 @@ export default function BlogDetailPage() {
   }
 
   const related = blogs.filter(b => b.slug !== slug && b.category === blog.category).slice(0, 2);
-  const paragraphs = blog.content.split('\n\n').filter(Boolean);
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--color-bg, #0a0a0a)', color: 'var(--color-text, #fff)' }}>
@@ -226,6 +227,40 @@ export default function BlogDetailPage() {
         .bd-paragraph:first-of-type {
           font-size: 1.05rem; color: rgba(255,255,255,0.65);
         }
+
+        /* Rendered markdown */
+        .md-content { color: rgba(255,255,255,0.62); font-size: 1rem; line-height: 1.85; }
+        .md-content > *:first-child { margin-top: 0; }
+        .md-content p { margin: 0 0 1.6rem; }
+        .md-content h1, .md-content h2, .md-content h3, .md-content h4 {
+          color: #fff; font-weight: 700; line-height: 1.3; margin: 2.4rem 0 1rem; letter-spacing: -0.01em;
+        }
+        .md-content h1 { font-size: 1.7rem; }
+        .md-content h2 { font-size: 1.4rem; }
+        .md-content h3 { font-size: 1.18rem; }
+        .md-content h4 { font-size: 1.02rem; }
+        .md-content a { color: var(--color-accent); text-decoration: none; border-bottom: 1px solid rgba(212,175,55,0.35); }
+        .md-content a:hover { border-bottom-color: var(--color-accent); }
+        .md-content ul, .md-content ol { margin: 0 0 1.6rem; padding-left: 1.4rem; }
+        .md-content li { margin: 0.4rem 0; }
+        .md-content blockquote {
+          margin: 1.6rem 0; padding: 0.4rem 1.25rem; color: rgba(255,255,255,0.5);
+          border-left: 3px solid rgba(212,175,55,0.4); font-style: italic;
+        }
+        .md-content code {
+          font-family: var(--font-mono, monospace); font-size: 0.88em;
+          background: rgba(255,255,255,0.07); padding: 0.15em 0.4em; border-radius: 5px; color: #e7c66b;
+        }
+        .md-content pre {
+          background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+          border-radius: 12px; padding: 1.1rem 1.25rem; overflow-x: auto; margin: 0 0 1.6rem;
+        }
+        .md-content pre code { background: none; padding: 0; color: rgba(255,255,255,0.8); font-size: 0.85rem; }
+        .md-content img { max-width: 100%; height: auto; border-radius: 12px; margin: 1.5rem 0; }
+        .md-content table { width: 100%; border-collapse: collapse; margin: 0 0 1.6rem; font-size: 0.92rem; }
+        .md-content th, .md-content td { border: 1px solid rgba(255,255,255,0.1); padding: 0.6rem 0.8rem; text-align: left; }
+        .md-content th { background: rgba(255,255,255,0.04); color: #fff; }
+        .md-content hr { border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 2.2rem 0; }
 
         .bd-author-bar {
           display: flex; align-items: center; justify-content: space-between;
@@ -298,9 +333,7 @@ export default function BlogDetailPage() {
       <div className="bd-body">
         <p className="bd-excerpt">{blog.excerpt}</p>
         <div className="bd-divider" />
-        {paragraphs.map((p, i) => (
-          <p key={i} className="bd-paragraph">{p}</p>
-        ))}
+        <MarkdownContent content={blog.content} />
 
         {/* Author bar with LinkedIn badge + socials */}
         <div className="bd-author-bar">

@@ -1,46 +1,7 @@
+import { useWorks } from '../lib/content';
+
 export default function WorksPage() {
-  const works = [
-    {
-      title: 'AI Product Builder',
-      role: 'Startup Labs',
-      desc: 'Led ML pipeline development and deployed production AI systems serving real-time inference at scale.',
-      bullets: [
-        'Built and deployed production ML pipelines end-to-end',
-        'Designed RAG systems with LangChain and vector databases',
-      ],
-      tags: ['Python', 'TensorFlow', 'FastAPI'],
-    },
-    {
-      title: 'Full Stack Dashboard',
-      role: 'Digital Agency',
-      desc: 'Built responsive web applications and optimized backend services for high-traffic products.',
-      bullets: [
-        'Developed React-based dashboards with real-time data',
-        'Implemented REST APIs and database optimization',
-      ],
-      tags: ['React', 'Node.js', 'PostgreSQL'],
-    },
-    {
-      title: 'Modernizing Legacy Systems',
-      role: 'Web Solutions Inc',
-      desc: 'Developed frontend features and contributed to legacy system modernization efforts.',
-      bullets: [
-        'Built reusable component libraries in React',
-        'Migrated legacy jQuery codebases to modern stack',
-      ],
-      tags: ['JavaScript', 'React', 'CSS'],
-    },
-    {
-      title: 'Open Source UI Kit',
-      role: 'Personal Project',
-      desc: 'A comprehensive, accessible UI component library built for modern React applications.',
-      bullets: [
-        'Designed over 40+ reusable accessible components',
-        'Implemented strict TypeScript types and comprehensive documentation',
-      ],
-      tags: ['TypeScript', 'React', 'Tailwind', 'Framer Motion'],
-    },
-  ];
+  const { works } = useWorks();
 
   return (
     <div className="exp">

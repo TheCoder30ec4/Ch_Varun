@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { experiences } from '../data/experiences';
+import { useExperiences } from '../lib/content';
 
 export default function ExperienceDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { experiences } = useExperiences();
   const exp = experiences.find(e => e.slug === slug);
 
   useEffect(() => {

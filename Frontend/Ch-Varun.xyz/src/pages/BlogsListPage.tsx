@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { blogs } from '../data/blogs';
+import { useBlogs } from '../lib/content';
 
 const categories = ['All', 'AI/ML', 'Tech', 'DevOps'];
 
 export default function BlogsListPage() {
   const [active, setActive] = useState('All');
+  const { blogs } = useBlogs();
   const filtered = active === 'All' ? blogs : blogs.filter(b => b.category === active);
 
   useEffect(() => {

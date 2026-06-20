@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { blogs } from '../data/blogs';
+import { useBlogs } from '../lib/content';
 
 const categories = ['All', 'AI/ML', 'Tech', 'DevOps'];
 const PREVIEW_COUNT = 6;
@@ -8,6 +8,7 @@ const PREVIEW_COUNT = 6;
 export default function BlogsPage() {
   const [active, setActive] = useState('All');
   const navigate = useNavigate();
+  const { blogs } = useBlogs();
 
   const filtered = active === 'All' ? blogs : blogs.filter(b => b.category === active);
   const visible = filtered.slice(0, PREVIEW_COUNT);

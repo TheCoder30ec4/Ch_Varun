@@ -1,8 +1,10 @@
-import { Suspense, lazy, useState } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Suspense, lazy, useEffect, useState } from 'react'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import SiteLayout from './components/ui/demo'
 import HomePage from './pages/HomePage'
 import ProtectedRoute from './components/ProtectedRoute'
+import MaintenanceScreen from './components/ui/MaintenanceScreen'
+import { api, type SiteSettings } from './lib/api'
 
 const LiquidGradient = lazy(() => import('./components/ui/flow-gradient-hero-section'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
@@ -54,6 +56,22 @@ function MainLayout({ onChatOpen }: { onChatOpen: () => void }) {
 
 function App() {
   const [isChatOpen, setIsChatOpen] = useState(false)
+  const [site, setSite] = useState<SiteSettings | null>(null)
+  const location = useLocation()
+
+  // Load public settings once to decide maintenance mode.
+  useEffect(() => {
+    let alive = true
+    api.settings.get().then(s => { if (alive) setSite(s) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
+
+  // Admin area (and login) must stay reachable so maintenance can be turned off.
+  const isAdminPath = location.pathname.startsWith('/admin')
+
+  if (site?.maintenance_mode && !isAdminPath) {
+    return <MaintenanceScreen message={site.maintenance_message} />
+  }
 
   return (
     <>
