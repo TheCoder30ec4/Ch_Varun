@@ -31,6 +31,8 @@ jobs:
       - name: Build
         working-directory: Frontend/Ch-Varun.xyz
         run: npm run build
+        env:
+          VITE_API_URL: https://ch-varun-1.onrender.com
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/pages-action@v1
