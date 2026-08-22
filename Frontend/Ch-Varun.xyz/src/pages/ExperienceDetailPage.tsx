@@ -1,12 +1,11 @@
 import { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useExperiences } from '../lib/content';
+import { useExperience } from '../lib/content';
 
 export default function ExperienceDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { experiences } = useExperiences();
-  const exp = experiences.find(e => e.slug === slug);
+  const { experience: exp, loading } = useExperience(slug);
 
   useEffect(() => {
     if (exp) {
@@ -14,6 +13,10 @@ export default function ExperienceDetailPage() {
     }
     return () => { document.title = 'Varun Chaduvula (Ch Varun) | AI Engineer & Software Developer — Hyderabad'; };
   }, [exp]);
+
+  if (loading) {
+    return <div style={{ minHeight: '100vh', background: '#0a0a0a' }} />;
+  }
 
   if (!exp) {
     return (

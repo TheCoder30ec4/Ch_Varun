@@ -75,6 +75,29 @@ export function useBlogs() {
   return { blogs, loading };
 }
 
+export function useBlog(slug: string | undefined) {
+  const fallback = staticBlogs.find(blog => blog.slug === slug);
+  const [blog, setBlog] = useState<PublicBlog | undefined>(fallback);
+  const [loading, setLoading] = useState(Boolean(slug));
+
+  useEffect(() => {
+    if (!slug) {
+      setLoading(false);
+      return;
+    }
+
+    let alive = true;
+    setLoading(true);
+    api.blogs.get(slug)
+      .then(row => { if (alive && row.published) setBlog(mapBlog(row)); })
+      .catch(() => { /* keep bundled fallback */ })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [slug]);
+
+  return { blog, loading };
+}
+
 export function useExperiences() {
   const [experiences, setExperiences] = useState<ExperienceItem[]>(staticExperiences);
   const [loading, setLoading] = useState(true);
@@ -87,6 +110,29 @@ export function useExperiences() {
     return () => { alive = false; };
   }, []);
   return { experiences, loading };
+}
+
+export function useExperience(slug: string | undefined) {
+  const fallback = staticExperiences.find(experience => experience.slug === slug);
+  const [experience, setExperience] = useState<ExperienceItem | undefined>(fallback);
+  const [loading, setLoading] = useState(Boolean(slug));
+
+  useEffect(() => {
+    if (!slug) {
+      setLoading(false);
+      return;
+    }
+
+    let alive = true;
+    setLoading(true);
+    api.experiences.get(slug)
+      .then(row => { if (alive) setExperience(mapExperience(row)); })
+      .catch(() => { /* keep bundled fallback */ })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [slug]);
+
+  return { experience, loading };
 }
 
 const STATIC_WORKS: WorkItem[] = [

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useBlogs } from '../lib/content';
+import { useBlog, useBlogs } from '../lib/content';
 import MarkdownContent from '../components/ui/MarkdownContent';
 
 function setMeta(property: string, content: string) {
@@ -20,8 +20,8 @@ function setMeta(property: string, content: string) {
 export default function BlogDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { blog, loading } = useBlog(slug);
   const { blogs } = useBlogs();
-  const blog = blogs.find(b => b.slug === slug);
   const schemaRef = useRef<HTMLScriptElement | null>(null);
 
   useEffect(() => {
@@ -146,6 +146,10 @@ export default function BlogDetailPage() {
       document.body.appendChild(script);
     }
   }, []);
+
+  if (loading) {
+    return <div style={{ minHeight: '100vh', background: 'var(--color-bg, #0a0a0a)' }} />;
+  }
 
   if (!blog) {
     return (
