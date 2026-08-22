@@ -59,7 +59,7 @@ def create(
     except IntegrityError:
         db.rollback()
         raise SlugConflictError
-    sync_embeddings(db, source_type=source_type, source_id=obj.id, text=text_fn(obj))  # type: ignore[attr-defined]
+    sync_embeddings(db, source_type=source_type, source_id=obj.id, text=text_fn(obj))
     db.commit()
     db.refresh(obj)
     return obj
@@ -82,7 +82,7 @@ def update(
     except IntegrityError:
         db.rollback()
         raise SlugConflictError
-    sync_embeddings(db, source_type=source_type, source_id=obj.id, text=text_fn(obj))  # type: ignore[attr-defined]
+    sync_embeddings(db, source_type=source_type, source_id=obj.id, text=text_fn(obj))
     db.commit()
     db.refresh(obj)
     return obj

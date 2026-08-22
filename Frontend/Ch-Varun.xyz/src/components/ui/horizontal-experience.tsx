@@ -101,6 +101,7 @@ export function HorizontalExperience({ experiences, itemRefs }: HorizontalExperi
     }).filter(Boolean) as { wx: number; wy: number; lx: number; ly: number; tFrac: number }[];
 
     setSvg({ pathD: d, totalLen: 0, w: W, h: totalH, dots });
+    setTriggered(true);
   };
 
   // Compute tFrac after pathD changes
@@ -188,6 +189,11 @@ export function HorizontalExperience({ experiences, itemRefs }: HorizontalExperi
           grid-template-columns: repeat(${COLS}, 1fr);
           width: 100%;
         }
+        @media (min-width:1024px) {
+          .sl-row-inner.reverse .sl-card:nth-child(1) { grid-column: 3; }
+          .sl-row-inner.reverse .sl-card:nth-child(2) { grid-column: 2; }
+          .sl-row-inner.reverse .sl-card:nth-child(3) { grid-column: 1; }
+        }
         .sl-card {
           position: relative;
           padding: 0 1.5rem 2.5rem 1.5rem;
@@ -240,10 +246,13 @@ export function HorizontalExperience({ experiences, itemRefs }: HorizontalExperi
         }
         @media (max-width:767px) {
           .sl-row-inner { grid-template-columns: 1fr; }
+          .sl-row-inner.reverse .sl-card { grid-column: auto; }
           .sl-card { padding: 0 1rem 2rem 1rem; }
         }
         @media (min-width:768px) and (max-width:1023px) {
           .sl-row-inner { grid-template-columns: repeat(2, 1fr); }
+          .sl-row-inner.reverse .sl-card:nth-child(1) { grid-column: 2; }
+          .sl-row-inner.reverse .sl-card:nth-child(2) { grid-column: 1; }
         }
       `}</style>
 
@@ -282,17 +291,31 @@ export function HorizontalExperience({ experiences, itemRefs }: HorizontalExperi
             <path d={svg.pathD} stroke="rgba(255,255,255,0.07)" strokeWidth="1.5" fill="none" />
 
             {svg.totalLen > 0 && triggered && (
-              <path
-                key={svg.pathD + svg.totalLen}
-                d={svg.pathD}
-                stroke="#39ff14"
-                strokeWidth="2"
-                fill="none"
-                filter="url(#sl-green-glow)"
-                strokeDasharray={svg.totalLen}
-                strokeDashoffset={svg.totalLen}
-                style={{ animation: `sl-draw ${DURATION}ms cubic-bezier(0.35,0,0.65,1) forwards` }}
-              />
+              <>
+                <path
+                  key={`${svg.pathD + svg.totalLen}-glow`}
+                  d={svg.pathD}
+                  stroke="#39ff14"
+                  strokeWidth="9"
+                  opacity="0.45"
+                  fill="none"
+                  filter="url(#sl-green-glow)"
+                  strokeDasharray={svg.totalLen}
+                  strokeDashoffset={svg.totalLen}
+                  style={{ animation: `sl-draw ${DURATION}ms cubic-bezier(0.35,0,0.65,1) forwards` }}
+                />
+                <path
+                  key={svg.pathD + svg.totalLen}
+                  d={svg.pathD}
+                  stroke="#39ff14"
+                  strokeWidth="2"
+                  fill="none"
+                  filter="url(#sl-green-glow)"
+                  strokeDasharray={svg.totalLen}
+                  strokeDashoffset={svg.totalLen}
+                  style={{ animation: `sl-draw ${DURATION}ms cubic-bezier(0.35,0,0.65,1) forwards` }}
+                />
+              </>
             )}
 
             {svg.dots.map((dp, i) => (
@@ -328,7 +351,7 @@ export function HorizontalExperience({ experiences, itemRefs }: HorizontalExperi
           const startFlatIdx = flatIndex;
           flatIndex += row.length;
           return (
-            <div key={rowIdx} className="sl-row-inner">
+            <div key={rowIdx} className={`sl-row-inner${rowIdx % 2 === 1 ? ' reverse' : ''}`}>
               {row.map((exp, colIdx) => {
                 const fi = startFlatIdx + colIdx;
                 return (

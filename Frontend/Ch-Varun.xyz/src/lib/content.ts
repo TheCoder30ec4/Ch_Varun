@@ -136,10 +136,51 @@ export function useExperience(slug: string | undefined) {
 }
 
 const STATIC_WORKS: WorkItem[] = [
-  { slug: 'ai-product-builder', title: 'AI Product Builder', role: 'Startup Labs', desc: 'Led ML pipeline development and deployed production AI systems serving real-time inference at scale.', bullets: ['Built and deployed production ML pipelines end-to-end', 'Designed RAG systems with LangChain and vector databases'], tags: ['Python', 'TensorFlow', 'FastAPI'] },
-  { slug: 'full-stack-dashboard', title: 'Full Stack Dashboard', role: 'Digital Agency', desc: 'Built responsive web applications and optimized backend services for high-traffic products.', bullets: ['Developed React-based dashboards with real-time data', 'Implemented REST APIs and database optimization'], tags: ['React', 'Node.js', 'PostgreSQL'] },
-  { slug: 'modernizing-legacy-systems', title: 'Modernizing Legacy Systems', role: 'Web Solutions Inc', desc: 'Developed frontend features and contributed to legacy system modernization efforts.', bullets: ['Built reusable component libraries in React', 'Migrated legacy jQuery codebases to modern stack'], tags: ['JavaScript', 'React', 'CSS'] },
-  { slug: 'open-source-ui-kit', title: 'Open Source UI Kit', role: 'Personal Project', desc: 'A comprehensive, accessible UI component library built for modern React applications.', bullets: ['Designed over 40+ reusable accessible components', 'Implemented strict TypeScript types and comprehensive documentation'], tags: ['TypeScript', 'React', 'Tailwind', 'Framer Motion'] },
+  {
+    slug: 'agent-assist-copilot',
+    title: 'Agent Assist — Enterprise AI Copilot',
+    role: 'HashedIn by Deloitte',
+    desc: 'Engineered enterprise OAuth2 + LLM gateway infrastructure and an observability pipeline serving thousands of developers on a Fortune 500 client platform.',
+    bullets: [
+      'Built org-wide OAuth2 auth and a secure LLM gateway routing layer under strict enterprise/financial compliance',
+      'Architected an observability pipeline processing 1M+ weekly logs at <50ms overhead',
+      'Deployed MCP servers to auto-generate architecture diagrams, docs, and test plans',
+    ],
+    tags: ['Python', 'TypeScript', 'LangGraph', 'MCP', 'OAuth2'],
+  },
+  {
+    slug: 'enterprise-marketing-agent',
+    title: 'Enterprise Marketing Agent',
+    role: 'HashedIn by Deloitte',
+    desc: 'Built a distributed multi-agent content generation system for enterprise marketing teams, cutting content creation time dramatically.',
+    bullets: [
+      'Designed a 3-agent distributed system reducing content creation time by 80%',
+      'Powers 500+ multi-channel campaign assets generated weekly at scale',
+    ],
+    tags: ['GCP', 'LangChain', 'FastAPI', 'Distributed Systems'],
+  },
+  {
+    slug: 'agentv2-framework',
+    title: 'AgentV2 — Autonomous Agent Framework',
+    role: 'Open Source Project',
+    desc: 'A stateful multi-step reasoning agent framework with a reflection loop, published to PyPI with an active developer community.',
+    bullets: [
+      'Cut task-completion failures by 45% via reflection-loop reasoning',
+      'Reduced end-to-end latency by 35% through parallel sub-agent execution',
+    ],
+    tags: ['Python', 'LangGraph', 'PyPI', 'Agent Systems'],
+  },
+  {
+    slug: 'oneforall-mcp-server',
+    title: 'OneForAll MCP Server',
+    role: 'Open Source Project (GPL v3)',
+    desc: 'A per-user MCP server architecture with a modular plugin registry, supporting isolated concurrent sessions at scale.',
+    bullets: [
+      'Architected support for 100+ concurrent isolated user sessions',
+      'Built a modular plugin registry for extensible tool integration',
+    ],
+    tags: ['Python', 'MCP', 'Docker', 'Open Source'],
+  },
 ];
 
 export function useWorks() {
