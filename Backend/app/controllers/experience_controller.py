@@ -11,10 +11,8 @@ from app.models.tables import Experience
 from app.schemas.content import ExperienceCreate, ExperienceOut, ExperienceUpdate
 from app.services import content_service
 from app.services.auth_service import require_admin
-from app.services.content_text import experience_text
 
 router = APIRouter(prefix="/experiences", tags=["experiences"])
-SOURCE = "experience"
 
 
 @router.get("", response_model=list[ExperienceOut])
@@ -39,7 +37,6 @@ def create_experience(
     try:
         return content_service.create(
             db, Experience, body.model_dump(mode="json"),
-            source_type=SOURCE, text_fn=experience_text,
         )
     except content_service.SlugConflictError:
         raise HTTPException(status.HTTP_409_CONFLICT, "slug already exists")
@@ -53,7 +50,6 @@ def update_experience(
     try:
         return content_service.update(
             db, Experience, exp_id, body.model_dump(mode="json", exclude_unset=True),
-            source_type=SOURCE, text_fn=experience_text,
         )
     except content_service.NotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Experience not found")
@@ -66,6 +62,6 @@ def delete_experience(
     exp_id: uuid.UUID, db: Session = Depends(get_db), _: str = Depends(require_admin)
 ):
     try:
-        content_service.delete(db, Experience, exp_id, source_type=SOURCE)
+        content_service.delete(db, Experience, exp_id)
     except content_service.NotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Experience not found")

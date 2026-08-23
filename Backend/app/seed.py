@@ -1,4 +1,4 @@
-"""Seed the database with starter content and generate embeddings.
+"""Seed the database with starter content.
 
 Run:  python -m app.seed
 
@@ -12,8 +12,6 @@ from sqlalchemy.orm import Session
 
 from app.database.core import SessionLocal, init_db
 from app.models.tables import Blog, Experience, Work
-from app.services.embedding_service import sync_embeddings
-from app.services.content_text import blog_text, experience_text, work_text
 
 
 EXPERIENCES = [
@@ -135,7 +133,7 @@ BLOGS = [
 ]
 
 
-def _upsert(db: Session, model, rows, text_fn, source_type):
+def _upsert(db: Session, model, rows):
     created = 0
     for data in rows:
         exists = db.scalar(select(model).where(model.slug == data["slug"]))
@@ -144,7 +142,6 @@ def _upsert(db: Session, model, rows, text_fn, source_type):
         obj = model(**data)
         db.add(obj)
         db.flush()
-        sync_embeddings(db, source_type=source_type, source_id=obj.id, text=text_fn(obj))
         created += 1
     db.commit()
     return created
@@ -154,9 +151,9 @@ def main() -> None:
     init_db()
     db = SessionLocal()
     try:
-        e = _upsert(db, Experience, EXPERIENCES, experience_text, "experience")
-        w = _upsert(db, Work, WORKS, work_text, "work")
-        b = _upsert(db, Blog, BLOGS, blog_text, "blog")
+        e = _upsert(db, Experience, EXPERIENCES)
+        w = _upsert(db, Work, WORKS)
+        b = _upsert(db, Blog, BLOGS)
         print(f"Seeded: {e} experiences, {w} works, {b} blogs (existing rows skipped).")
     finally:
         db.close()

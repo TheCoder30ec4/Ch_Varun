@@ -1,15 +1,13 @@
 # Portfolio Backend
 
 FastAPI backend for **ch-varun.xyz** — manage experience, works, and blogs,
-collect analytics, and store content embeddings in **pgvector** for a future
-RAG agent.
+and collect analytics.
 
 ## Stack
 
 - **FastAPI** + Uvicorn
-- **PostgreSQL 16 + pgvector** (via Docker, `pgvector/pgvector:pg16`)
+- **PostgreSQL 16** (via Docker)
 - **SQLAlchemy 2** ORM
-- **sentence-transformers** (`all-MiniLM-L6-v2`, 384-dim) — open-source, free, runs locally
 - **TOTP auth** (Microsoft / Google Authenticator) + JWT for write endpoints
 
 ## Quick start (Docker — everything)
@@ -22,10 +20,10 @@ uv run python -m app.auth.totp_setup
 #   → paste the printed ADMIN_TOTP_SECRET into .env
 #   → also set a real JWT_SECRET:  python -c "import secrets; print(secrets.token_urlsafe(48))"
 
-# 2. Boot Postgres (pgvector) + the API
+# 2. Boot Postgres + the API
 docker compose up --build
 
-# 3. (optional) seed starter content + embeddings
+# 3. (optional) seed starter content
 docker compose exec api python -m app.seed
 ```
 
@@ -36,7 +34,7 @@ API: <http://localhost:8000>  ·  Docs: <http://localhost:8000/docs>
 ```bash
 uv sync
 docker compose up -d db            # just Postgres
-uv run python -m app.seed          # creates extension + tables + data
+uv run python -m app.seed          # creates tables + data
 uv run uvicorn app.main:app --reload
 ```
 
@@ -58,26 +56,16 @@ Reads (`GET`) are public. Writes require the JWT.
 | Blogs      | `GET /blogs`, `/{slug}`        | `POST` · `PUT /{id}` · `DELETE /{id}`    |
 | Analytics  | `POST /analytics/collect`      | `GET /analytics/summary`                 |
 
-## RAG store
-
-Every create/update of an experience/work/blog re-embeds its text into the
-`embeddings` table (`source_type`, `source_id`, `chunk_index`, `content`,
-`embedding vector(384)`), indexed with an HNSW cosine index. A future RAG agent
-queries this one table:
-
-```sql
-SELECT content, source_type, source_id
-FROM embeddings
-ORDER BY embedding <=> :query_vector   -- cosine distance
-LIMIT 5;
-```
-
-Generate the query vector with `app.embeddings.service.embed_texts([query])`.
-
 ## Configuration
 
 See `.env.example`. Key vars: `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_TOTP_SECRET`,
-`JWT_SECRET`, `CORS_ORIGINS`, `EMBEDDING_MODEL` / `EMBEDDING_DIM`.
+`JWT_SECRET`, and `CORS_ORIGINS`.
 
-> If you change `EMBEDDING_DIM`, drop the `embeddings` table (the vector column
-> dimension is fixed at table creation) and re-seed.
+### Removing old vector data
+
+If this database previously used embeddings, run once in the Supabase SQL editor:
+
+```sql
+DROP TABLE IF EXISTS embeddings;
+DROP EXTENSION IF EXISTS vector;
+```

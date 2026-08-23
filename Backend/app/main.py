@@ -20,7 +20,7 @@ from app.controllers import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Create the vector extension + tables on startup (idempotent).
+    # Create application tables on startup (idempotent).
     init_db()
     yield
 
@@ -28,7 +28,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Ch Varun Portfolio API",
     version="0.1.0",
-    description="Content management, analytics, and pgvector RAG store for ch-varun.xyz",
+    description="Content management and analytics API for ch-varun.xyz",
     lifespan=lifespan,
 )
 

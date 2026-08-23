@@ -11,10 +11,8 @@ from app.models.tables import Work
 from app.schemas.content import WorkCreate, WorkOut, WorkUpdate
 from app.services import content_service
 from app.services.auth_service import require_admin
-from app.services.content_text import work_text
 
 router = APIRouter(prefix="/works", tags=["works"])
-SOURCE = "work"
 
 
 @router.get("", response_model=list[WorkOut])
@@ -34,7 +32,7 @@ def get_work(slug: str, db: Session = Depends(get_db)):
 def create_work(body: WorkCreate, db: Session = Depends(get_db), _: str = Depends(require_admin)):
     try:
         return content_service.create(
-            db, Work, body.model_dump(mode="json"), source_type=SOURCE, text_fn=work_text
+            db, Work, body.model_dump(mode="json")
         )
     except content_service.SlugConflictError:
         raise HTTPException(status.HTTP_409_CONFLICT, "slug already exists")
@@ -48,7 +46,6 @@ def update_work(
     try:
         return content_service.update(
             db, Work, work_id, body.model_dump(mode="json", exclude_unset=True),
-            source_type=SOURCE, text_fn=work_text,
         )
     except content_service.NotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Work not found")
@@ -59,6 +56,6 @@ def update_work(
 @router.delete("/{work_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_work(work_id: uuid.UUID, db: Session = Depends(get_db), _: str = Depends(require_admin)):
     try:
-        content_service.delete(db, Work, work_id, source_type=SOURCE)
+        content_service.delete(db, Work, work_id)
     except content_service.NotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Work not found")

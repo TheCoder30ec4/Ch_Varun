@@ -1,10 +1,10 @@
-"""Pytest fixtures — run endpoint tests against a real pgvector database.
+"""Pytest fixtures — run endpoint tests against a real PostgreSQL database.
 
-Uses a dedicated `portfolio_test` database on the same Postgres/pgvector
+Uses a dedicated `portfolio_test` database on the same PostgreSQL
 instance so dev data is never touched. The DB is created if missing, the schema
 is rebuilt once per session, and each test runs in isolation (tables truncated).
 
-Requires the pgvector container running:  docker compose up -d db
+Requires the database container running:  docker compose up -d db
 """
 from __future__ import annotations
 

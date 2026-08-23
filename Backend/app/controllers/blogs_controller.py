@@ -12,10 +12,8 @@ from app.models.tables import Blog
 from app.schemas.content import BlogCreate, BlogOut, BlogUpdate
 from app.services import content_service
 from app.services.auth_service import require_admin
-from app.services.content_text import blog_text
 
 router = APIRouter(prefix="/blogs", tags=["blogs"])
-SOURCE = "blog"
 
 
 @router.get("", response_model=list[BlogOut])
@@ -41,7 +39,7 @@ def get_blog(slug: str, db: Session = Depends(get_db)):
 def create_blog(body: BlogCreate, db: Session = Depends(get_db), _: str = Depends(require_admin)):
     try:
         return content_service.create(
-            db, Blog, body.model_dump(mode="json"), source_type=SOURCE, text_fn=blog_text
+            db, Blog, body.model_dump(mode="json")
         )
     except content_service.SlugConflictError:
         raise HTTPException(status.HTTP_409_CONFLICT, "slug already exists")
@@ -55,7 +53,6 @@ def update_blog(
     try:
         return content_service.update(
             db, Blog, blog_id, body.model_dump(mode="json", exclude_unset=True),
-            source_type=SOURCE, text_fn=blog_text,
         )
     except content_service.NotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Blog not found")
@@ -66,6 +63,6 @@ def update_blog(
 @router.delete("/{blog_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_blog(blog_id: uuid.UUID, db: Session = Depends(get_db), _: str = Depends(require_admin)):
     try:
-        content_service.delete(db, Blog, blog_id, source_type=SOURCE)
+        content_service.delete(db, Blog, blog_id)
     except content_service.NotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Blog not found")

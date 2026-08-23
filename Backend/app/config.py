@@ -41,10 +41,6 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = True
     smtp_use_ssl: bool = False
 
-    # Embeddings
-    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
-    embedding_dim: int = 384
-
     # Uploads (resume, etc.) — directory on disk, created on demand.
     upload_dir: str = "uploads"
 

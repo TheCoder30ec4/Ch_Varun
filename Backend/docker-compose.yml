@@ -1,7 +1,6 @@
 services:
   db:
-    # Official pgvector image — Postgres 16 with the `vector` extension preinstalled.
-    image: pgvector/pgvector:pg16
+    image: postgres:16
     container_name: portfolio_db
     restart: unless-stopped
     environment:
@@ -32,10 +31,5 @@ services:
       - .env
     ports:
       - "${API_PORT:-8000}:8000"
-    volumes:
-      # Cache downloaded embedding models between restarts.
-      - hf_cache:/root/.cache/huggingface
-
 volumes:
   pgdata:
-  hf_cache:

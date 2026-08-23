@@ -1,7 +1,7 @@
 """Database engine, session factory, and declarative base."""
 from collections.abc import Generator
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
 
 from app.config import settings
@@ -24,13 +24,11 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def init_db() -> None:
-    """Ensure the pgvector extension exists, then create all tables.
+    """Create all application tables if they do not exist.
 
-    Safe to call on every startup — both operations are idempotent.
+    Safe to call on every startup because create_all is idempotent.
     """
     # Import models so they're registered on Base.metadata before create_all.
     from app.models import tables  # noqa: F401
 
-    with engine.begin() as conn:
-        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(bind=engine)
