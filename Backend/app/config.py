@@ -54,6 +54,10 @@ class Settings(BaseSettings):
     # Optional IndexNow key for instant search-engine notification.
     indexnow_key: str = ""
 
+    # Supabase Storage (image uploads — logos, work/blog images, about photo).
+    supabase_url: str = ""
+    supabase_service_key: str = ""
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

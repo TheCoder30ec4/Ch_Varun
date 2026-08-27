@@ -97,6 +97,7 @@ export interface Work {
   bullets: string[];
   tags: string[];
   link?: string | null;
+  image?: string | null;
   sort_order: number;
   created_at: string;
   updated_at: string;
@@ -131,6 +132,19 @@ export interface SiteSettings {
   maintenance_mode: boolean;
   maintenance_message: string;
   resume_url: string | null;
+}
+
+export interface About {
+  content: string;
+  photo: string | null;
+}
+
+export interface CacheSnapshot {
+  experiences: Experience[];
+  works: Work[];
+  blogs: Blog[];
+  about: About;
+  settings: SiteSettings;
 }
 
 export interface SitemapResult {
@@ -181,6 +195,16 @@ export const api = {
     update: (id: string, data: Partial<ExperienceInput>) =>
       request<Experience>('PUT', `/experiences/${id}`, data, { auth: true }),
     remove: (id: string) => request<void>('DELETE', `/experiences/${id}`, undefined, { auth: true }),
+    uploadLogo: (id: string, file: File) => {
+      const form = new FormData();
+      form.append('file', file);
+      return request<Experience>('POST', `/experiences/${id}/logo`, form, { auth: true, raw: true });
+    },
+    uploadImage: (id: string, file: File) => {
+      const form = new FormData();
+      form.append('file', file);
+      return request<Experience>('POST', `/experiences/${id}/image`, form, { auth: true, raw: true });
+    },
   },
 
   works: {
@@ -189,6 +213,11 @@ export const api = {
     create: (data: Partial<WorkInput>) => request<Work>('POST', '/works', data, { auth: true }),
     update: (id: string, data: Partial<WorkInput>) => request<Work>('PUT', `/works/${id}`, data, { auth: true }),
     remove: (id: string) => request<void>('DELETE', `/works/${id}`, undefined, { auth: true }),
+    uploadImage: (id: string, file: File) => {
+      const form = new FormData();
+      form.append('file', file);
+      return request<Work>('POST', `/works/${id}/image`, form, { auth: true, raw: true });
+    },
   },
 
   blogs: {
@@ -197,11 +226,17 @@ export const api = {
     create: (data: Partial<BlogInput>) => request<Blog>('POST', '/blogs', data, { auth: true }),
     update: (id: string, data: Partial<BlogInput>) => request<Blog>('PUT', `/blogs/${id}`, data, { auth: true }),
     remove: (id: string) => request<void>('DELETE', `/blogs/${id}`, undefined, { auth: true }),
-    // Upload an image/GIF for use in markdown. Returns the URL to insert.
-    uploadImage: (file: File) => {
+    // Upload a cover image for the blog post itself.
+    uploadImage: (id: string, file: File) => {
       const form = new FormData();
       form.append('file', file);
-      return request<{ id: string; url: string; content_type: string; size_bytes: number }>(
+      return request<Blog>('POST', `/blogs/${id}/image`, form, { auth: true, raw: true });
+    },
+    // Upload an image/GIF for use inline in markdown. Returns the URL to insert.
+    uploadMarkdownImage: (file: File) => {
+      const form = new FormData();
+      form.append('file', file);
+      return request<{ url: string; content_type: string; size_bytes: number }>(
         'POST', '/blog-images', form, { auth: true, raw: true },
       );
     },
@@ -223,6 +258,16 @@ export const api = {
       request<SitemapResult>('POST', '/settings/sitemap/regenerate', undefined, { auth: true, totp }),
   },
 
+  about: {
+    get: () => request<About>('GET', '/about'),
+    update: (data: Partial<About>) => request<About>('PUT', '/about', data, { auth: true }),
+    uploadPhoto: (file: File) => {
+      const form = new FormData();
+      form.append('file', file);
+      return request<About>('POST', '/about/photo', form, { auth: true, raw: true });
+    },
+  },
+
   analytics: {
     summary: () => request<AnalyticsSummary>('GET', '/analytics/summary', undefined, { auth: true }),
     collect: (view: { path: string; referrer?: string; country?: string; session_id?: string; duration_ms?: number }) =>
@@ -232,5 +277,10 @@ export const api = {
   contact: {
     send: (data: ContactInput) =>
       request<{ ok: boolean; message: string }>('POST', '/contact', data),
+  },
+
+  // Single aggregate read — everything the public site needs in one call.
+  cache: {
+    snapshot: () => request<CacheSnapshot>('GET', '/cache/snapshot'),
   },
 };

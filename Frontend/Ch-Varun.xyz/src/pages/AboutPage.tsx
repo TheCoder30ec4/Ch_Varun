@@ -1,45 +1,24 @@
 import { useMemo, useRef, createRef } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import RabbitPet, { type RabbitTarget } from '../components/ui/rabbit-pet';
 import { GitHubCalendar } from 'react-github-calendar';
 const isMobile = () => typeof window !== 'undefined' && window.innerWidth < 768;
 import { HorizontalExperience } from '../components/ui/horizontal-experience';
-import { useExperiences } from '../lib/content';
+import { useAboutSnapshot } from '../lib/content';
+import { resolveUrl } from '../lib/api';
 import heroAsset from '../assets/Hero-Assest.webp';
 
-const BIO_TEXT =
-  "Passionate about crafting AI-driven solutions that solve real-world problems. I combine machine learning, automation, and cloud technologies to build systems that are both powerful and elegant — from concept to production.";
-
-/**
- * Splits text into word/whitespace tokens. Real words become inline-block spans
- * tagged with `data-rabbit-word`, which RabbitPet's per-frame DOM repulsion
- * pushes aside when the rabbit is near. Whitespace is preserved as text nodes
- * so the paragraph still wraps naturally and CSS layout never shifts.
- */
-function RabbitWords({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(/(\s+)/).map((part, index) =>
-        /^\s+$/.test(part) ? (
-          part
-        ) : (
-          <span data-rabbit-word className="rabbit-word" key={`${part}-${index}`}>
-            {part}
-          </span>
-        ),
-      )}
-    </>
-  );
-}
+const FALLBACK_CONTENT =
+  "## I'm Varun — an AI engineer\n\nbuilding intelligent systems at HashedIn by Deloitte, shipping AI solutions into Fortune 500 client environments used by thousands of developers.\n\nI've engineered enterprise OAuth2 + LLM gateway infrastructure, built observability pipelines handling 1M+ weekly logs at <50ms overhead, and designed multi-agent systems that cut content generation time by 80%. Outside client work, I built AgentV2 (a reflection-loop agent framework, 5,000+ PyPI downloads) and OneForAll MCP Server (open source under GPL v3). B.Tech in Computer and Communication Engineering, Amrita Vishwa Vidyapeetham (2025). Stack: Python, TypeScript, React, FastAPI, LangGraph, MCP, GCP/AWS/Azure. Open to AI Engineer roles — Bengaluru, Hyderabad, or remote.";
 
 export default function AboutPage() {
   const stageRef = useRef<HTMLDivElement>(null);
-  const leadIntroRef = useRef<HTMLSpanElement>(null);
-  const leadAccentRef = useRef<HTMLSpanElement>(null);
-  const bioRef = useRef<HTMLParagraphElement>(null);
+  const bioRef = useRef<HTMLDivElement>(null);
   const metaRef = useRef<HTMLDivElement>(null);
   const portraitRef = useRef<HTMLImageElement>(null);
   const githubCalendarRef = useRef<HTMLDivElement>(null);
-  const { experiences } = useExperiences();
+  const { about, experiences } = useAboutSnapshot();
 
   const experienceRefs = useMemo(() => {
     return experiences.map(() => createRef<HTMLDivElement>());
@@ -49,10 +28,8 @@ export default function AboutPage() {
   // platform randomly, so it ends up bouncing all over the about section.
   const targets: RabbitTarget[] = useMemo(
     () => [
-      { kind: 'text', ref: leadIntroRef },
-      { kind: 'text', ref: leadAccentRef },
-      { kind: 'text', ref: bioRef, text: BIO_TEXT },
-      { kind: 'text', ref: metaRef },
+      { kind: 'element', ref: bioRef },
+      { kind: 'element', ref: metaRef },
       { kind: 'element', ref: portraitRef },
       { kind: 'element' as const, ref: githubCalendarRef },
       ...experienceRefs.map((ref) => ({ kind: 'element' as const, ref })),
@@ -61,37 +38,27 @@ export default function AboutPage() {
     [experienceRefs],
   );
 
+  const portraitSrc = resolveUrl(about?.photo) ?? heroAsset;
+
   return (
     <div className="about" ref={stageRef} style={{ position: 'relative' }}>
       {/* Left column — bio */}
       <div>
-        <h2 className="lead">
-          <span ref={leadIntroRef}>
-            <RabbitWords text="I'm Varun — an AI engineer" />
-          </span>
-          <span ref={leadAccentRef} className="accent" style={{ display: 'block', marginTop: 'var(--space-2)' }}>
-            <RabbitWords text="building intelligent systems" />
-          </span>
-        </h2>
-
-        <p ref={bioRef}>
-          <RabbitWords text={BIO_TEXT} />
-        </p>
+        <div className="lead md-content" ref={bioRef}>
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+            {about?.content || FALLBACK_CONTENT}
+          </ReactMarkdown>
+        </div>
 
         <div className="meta-line" ref={metaRef}>
           <div>
-            <RabbitWords text="Based in" />{' '}
-            <strong style={{ color: 'var(--color-text)' }}>
-              <RabbitWords text="Hyderabad, IN" />
-            </strong>
+            Based in{' '}
+            <strong style={{ color: 'var(--color-text)' }}>Hyderabad, IN</strong>
           </div>
           <div className="pip" />
           <div>
             <span style={{ color: '#22c55e' }}>●</span>{' '}
-            <strong style={{ color: 'var(--color-text)' }}>
-              <RabbitWords text="Available" />
-            </strong>{' '}
-            <RabbitWords text="for work" />
+            <strong style={{ color: 'var(--color-text)' }}>Available</strong> for work
           </div>
         </div>
       </div>
@@ -101,11 +68,11 @@ export default function AboutPage() {
         <div className="portrait">
           <img
             ref={portraitRef}
-            src={heroAsset}
+            src={portraitSrc}
             alt="Varun Chaduvula"
           />
           <span className="label">Ch Varun</span>
-          <span className="frame-tag">2024</span>
+          <span className="frame-tag">2026</span>
         </div>
 
       </div>

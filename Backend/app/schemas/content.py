@@ -57,6 +57,7 @@ class WorkBase(BaseModel):
     bullets: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
     link: str | None = None
+    image: str | None = None
     sort_order: int = 0
 
 
@@ -72,6 +73,7 @@ class WorkUpdate(BaseModel):
     bullets: list[str] | None = None
     tags: list[str] | None = None
     link: str | None = None
+    image: str | None = None
     sort_order: int | None = None
 
 

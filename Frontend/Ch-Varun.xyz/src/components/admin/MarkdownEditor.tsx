@@ -61,7 +61,7 @@ export default function MarkdownEditor({
       }
       setUploading(true);
       try {
-        const { url } = await api.blogs.uploadImage(file);
+        const { url } = await api.blogs.uploadMarkdownImage(file);
         const alt = file.name.replace(/\.[^.]+$/, '');
         insertAtCursor(`\n\n![${alt}](${url})\n\n`);
       } catch (err) {

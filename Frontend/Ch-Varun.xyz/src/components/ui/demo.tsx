@@ -1,7 +1,8 @@
 import { useRef, useEffect, useState } from 'react';
 import { Home, User, Briefcase, BookOpen, Mail } from 'lucide-react';
 import { CircleMenu } from './circle-menu';
-import { api, resolveUrl, type SiteSettings } from '../../lib/api';
+import { resolveUrl } from '../../lib/api';
+import { useSiteSettings } from '../../lib/content';
 
 const navItems = [
   { label: 'Home',       id: 'home',    icon: <Home size={16} /> },
@@ -20,15 +21,8 @@ export default function SiteLayout({ children, onChatOpen }: SiteLayoutProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [clock, setClock] = useState('');
-  const [site, setSite] = useState<SiteSettings | null>(null);
+  const { settings: site } = useSiteSettings();
   const isNavigatingRef = useRef(false);
-
-  // Live site settings (resume link, availability, location). Fails silently.
-  useEffect(() => {
-    let alive = true;
-    api.settings.get().then(s => { if (alive) setSite(s); }).catch(() => {});
-    return () => { alive = false; };
-  }, []);
 
   // Live clock
   useEffect(() => {

@@ -3,14 +3,14 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database.core import get_db
 from app.models.tables import Blog
 from app.schemas.content import BlogCreate, BlogOut, BlogUpdate
-from app.services import content_service
+from app.services import content_service, storage_service
 from app.services.auth_service import require_admin
 
 router = APIRouter(prefix="/blogs", tags=["blogs"])
@@ -66,3 +66,21 @@ def delete_blog(blog_id: uuid.UUID, db: Session = Depends(get_db), _: str = Depe
         content_service.delete(db, Blog, blog_id)
     except content_service.NotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Blog not found")
+
+
+@router.post("/{blog_id}/image", response_model=BlogOut)
+async def upload_image(
+    blog_id: uuid.UUID, file: UploadFile = File(...),
+    db: Session = Depends(get_db), _: str = Depends(require_admin),
+):
+    data = await file.read()
+    ext = storage_service.validate_image(file.content_type, data)
+    try:
+        blog = content_service.get_by_id(db, Blog, blog_id)
+    except content_service.NotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Blog not found")
+    old = blog.image
+    url = storage_service.upload(data, ext, file.content_type, prefix="blog-covers")
+    blog = content_service.update(db, Blog, blog_id, {"image": url})
+    storage_service.delete(old)
+    return blog

@@ -1,11 +1,21 @@
-// Public-site content loaders. Each hook fetches live data from the API and
+// Public-site content loaders. Every hook here reads from the single
+// /cache/snapshot endpoint (one shared, cached fetch — see getSnapshot below)
+// instead of hitting /blogs, /works, /experiences, /settings separately, and
 // falls back to the bundled static data if the backend is unreachable, so the
 // public site renders even when the API is down.
 import { useEffect, useState } from 'react';
-import { api, type Blog as ApiBlog, type Experience as ApiExperience, type Work as ApiWork } from './api';
+import { api, type Blog as ApiBlog, type CacheSnapshot, type Experience as ApiExperience, type SiteSettings, type Work as ApiWork } from './api';
 import { blogs as staticBlogs, type Blog as PublicBlog } from '../data/blogs';
 import { experiences as staticExperiences } from '../data/experiences';
 import type { ExperienceItem } from '../components/ui/horizontal-experience';
+
+// One in-flight/resolved fetch shared by every hook on the page — mounting
+// BlogsPage, WorksPage, and SiteLayout together still only hits the API once.
+let snapshotPromise: Promise<CacheSnapshot> | null = null;
+function getSnapshot(): Promise<CacheSnapshot> {
+  if (!snapshotPromise) snapshotPromise = api.cache.snapshot().catch(err => { snapshotPromise = null; throw err; });
+  return snapshotPromise;
+}
 
 // ── Mappers: API shape → the shape the public components already expect ──
 
@@ -66,8 +76,8 @@ export function useBlogs() {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     let alive = true;
-    api.blogs.list()
-      .then(rows => { if (alive && rows.length) setBlogs(rows.filter(r => r.published).map(mapBlog)); })
+    getSnapshot()
+      .then(snap => { if (alive && snap.blogs.length) setBlogs(snap.blogs.filter(r => r.published).map(mapBlog)); })
       .catch(() => { /* keep static fallback */ })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -88,8 +98,11 @@ export function useBlog(slug: string | undefined) {
 
     let alive = true;
     setLoading(true);
-    api.blogs.get(slug)
-      .then(row => { if (alive && row.published) setBlog(mapBlog(row)); })
+    getSnapshot()
+      .then(snap => {
+        const row = snap.blogs.find(b => b.slug === slug);
+        if (alive && row && row.published) setBlog(mapBlog(row));
+      })
       .catch(() => { /* keep bundled fallback */ })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -103,8 +116,8 @@ export function useExperiences() {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     let alive = true;
-    api.experiences.list()
-      .then(rows => { if (alive && rows.length) setExperiences(rows.map(mapExperience)); })
+    getSnapshot()
+      .then(snap => { if (alive && snap.experiences.length) setExperiences(snap.experiences.map(mapExperience)); })
       .catch(() => { /* keep static fallback */ })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -125,8 +138,11 @@ export function useExperience(slug: string | undefined) {
 
     let alive = true;
     setLoading(true);
-    api.experiences.get(slug)
-      .then(row => { if (alive) setExperience(mapExperience(row)); })
+    getSnapshot()
+      .then(snap => {
+        const row = snap.experiences.find(e => e.slug === slug);
+        if (alive && row) setExperience(mapExperience(row));
+      })
       .catch(() => { /* keep bundled fallback */ })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -188,11 +204,46 @@ export function useWorks() {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     let alive = true;
-    api.works.list()
-      .then(rows => { if (alive && rows.length) setWorks(rows.map(mapWork)); })
+    getSnapshot()
+      .then(snap => { if (alive && snap.works.length) setWorks(snap.works.map(mapWork)); })
       .catch(() => { /* keep static fallback */ })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, []);
   return { works, loading };
+}
+
+export function useAboutSnapshot() {
+  const [about, setAbout] = useState<{ content: string; photo: string | null } | null>(null);
+  const [experiences, setExperiences] = useState<ExperienceItem[]>(staticExperiences);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    getSnapshot()
+      .then(snap => {
+        if (!alive) return;
+        setAbout(snap.about);
+        if (snap.experiences.length) setExperiences(snap.experiences.map(mapExperience));
+      })
+      .catch(() => { /* keep static fallback */ })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, []);
+  return { about, experiences, loading };
+}
+
+// Site settings (maintenance mode, resume link, availability, location) —
+// used by App.tsx and SiteLayout, also sourced from the shared snapshot.
+export function useSiteSettings() {
+  const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    getSnapshot()
+      .then(snap => { if (alive) setSettings(snap.settings); })
+      .catch(() => { /* no fallback — maintenance mode just stays off */ })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, []);
+  return { settings, loading };
 }

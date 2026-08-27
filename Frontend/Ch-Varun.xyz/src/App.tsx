@@ -1,10 +1,10 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 import SiteLayout from './components/ui/demo'
 import HomePage from './pages/HomePage'
 import ProtectedRoute from './components/ProtectedRoute'
 import MaintenanceScreen from './components/ui/MaintenanceScreen'
-import { api, type SiteSettings } from './lib/api'
+import { useSiteSettings } from './lib/content'
 
 const LiquidGradient = lazy(() => import('./components/ui/flow-gradient-hero-section'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
@@ -23,6 +23,7 @@ const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'))
 const ManageWorks = lazy(() => import('./pages/admin/ManageWorks'))
 const ManageExperience = lazy(() => import('./pages/admin/ManageExperience'))
 const ManageBlogs = lazy(() => import('./pages/admin/ManageBlogs'))
+const ManageAbout = lazy(() => import('./pages/admin/ManageAbout'))
 const TestimonialsPage = lazy(() => import('./components/ui/testimonial-v2'))
 const AdminSettings = lazy(() => import('./pages/admin/Settings'))
 
@@ -56,15 +57,8 @@ function MainLayout({ onChatOpen }: { onChatOpen: () => void }) {
 
 function App() {
   const [isChatOpen, setIsChatOpen] = useState(false)
-  const [site, setSite] = useState<SiteSettings | null>(null)
+  const { settings: site } = useSiteSettings()
   const location = useLocation()
-
-  // Load public settings once to decide maintenance mode.
-  useEffect(() => {
-    let alive = true
-    api.settings.get().then(s => { if (alive) setSite(s) }).catch(() => {})
-    return () => { alive = false }
-  }, [])
 
   // Admin area (and login) must stay reachable so maintenance can be turned off.
   const isAdminPath = location.pathname.startsWith('/admin')
@@ -99,6 +93,7 @@ function App() {
             <Route path="works" element={<Suspense fallback={null}><ManageWorks /></Suspense>} />
             <Route path="experience" element={<Suspense fallback={null}><ManageExperience /></Suspense>} />
             <Route path="blogs" element={<Suspense fallback={null}><ManageBlogs /></Suspense>} />
+            <Route path="about" element={<Suspense fallback={null}><ManageAbout /></Suspense>} />
             <Route path="settings" element={<Suspense fallback={null}><AdminSettings /></Suspense>} />
           </Route>
         </Route>

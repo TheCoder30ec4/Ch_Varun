@@ -3,13 +3,13 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.database.core import get_db
 from app.models.tables import Work
 from app.schemas.content import WorkCreate, WorkOut, WorkUpdate
-from app.services import content_service
+from app.services import content_service, storage_service
 from app.services.auth_service import require_admin
 
 router = APIRouter(prefix="/works", tags=["works"])
@@ -59,3 +59,21 @@ def delete_work(work_id: uuid.UUID, db: Session = Depends(get_db), _: str = Depe
         content_service.delete(db, Work, work_id)
     except content_service.NotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Work not found")
+
+
+@router.post("/{work_id}/image", response_model=WorkOut)
+async def upload_image(
+    work_id: uuid.UUID, file: UploadFile = File(...),
+    db: Session = Depends(get_db), _: str = Depends(require_admin),
+):
+    data = await file.read()
+    ext = storage_service.validate_image(file.content_type, data)
+    try:
+        work = content_service.get_by_id(db, Work, work_id)
+    except content_service.NotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Work not found")
+    old = work.image
+    url = storage_service.upload(data, ext, file.content_type, prefix="work-images")
+    work = content_service.update(db, Work, work_id, {"image": url})
+    storage_service.delete(old)
+    return work

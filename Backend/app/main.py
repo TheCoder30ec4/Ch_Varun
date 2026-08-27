@@ -7,10 +7,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database.core import init_db
 from app.controllers import (
+    about_controller,
     analytics_controller,
     auth_controller,
     blog_images_controller,
     blogs_controller,
+    cache_controller,
     contact_controller,
     experience_controller,
     settings_controller,
@@ -48,6 +50,8 @@ app.include_router(blog_images_controller.router)
 app.include_router(contact_controller.router)
 app.include_router(analytics_controller.router)
 app.include_router(settings_controller.router)
+app.include_router(about_controller.router)
+app.include_router(cache_controller.router)
 
 
 @app.get("/health", tags=["meta"])

@@ -956,6 +956,26 @@ body,
   color: var(--color-text);
 }
 
+.about .lead h1,
+.about .lead h2,
+.about .lead h3 {
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+.about .lead h2 + p,
+.about .lead h1 + p,
+.about .lead h3 + p {
+  font-style: italic;
+  color: var(--color-text);
+  font-size: clamp(1.6rem, 3vw, 2.6rem);
+  margin-top: var(--space-2);
+}
+
 .rabbit-word {
   display: inline-block;
   transform: translate3d(0, 0, 0);

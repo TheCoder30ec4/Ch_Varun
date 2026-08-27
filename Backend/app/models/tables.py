@@ -29,7 +29,13 @@ class TimestampMixin:
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
     )
+    
+class AboutMe(TimestampMixin, Base):
+    __tablename__ = "about_me"
 
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    content: Mapped[str] = mapped_column(Text, default="")
+    photo: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
 class Experience(TimestampMixin, Base):
     __tablename__ = "experiences"
@@ -58,6 +64,7 @@ class Work(TimestampMixin, Base):
     bullets: Mapped[list | None] = mapped_column(ARRAY(String), default=list)
     tags: Mapped[list | None] = mapped_column(ARRAY(String), default=list)
     link: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    image: Mapped[str | None] = mapped_column(String(500), nullable=True)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
 
@@ -75,23 +82,6 @@ class Blog(TimestampMixin, Base):
     content: Mapped[str] = mapped_column(Text, default="")
     date_published: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     published: Mapped[bool] = mapped_column(default=True)
-
-
-class BlogImage(Base):
-    """An image/GIF uploaded for use inside blog markdown.
-
-    The bytes live on disk (under upload_dir/blog-images); this row keeps the
-    metadata and the on-disk filename. Served at /blogs/images/{id}.
-    """
-
-    __tablename__ = "blog_images"
-
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
-    filename: Mapped[str] = mapped_column(String(300))  # on-disk name
-    original_name: Mapped[str | None] = mapped_column(String(300), nullable=True)
-    content_type: Mapped[str] = mapped_column(String(80))
-    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class SiteSettings(TimestampMixin, Base):
