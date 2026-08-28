@@ -1,3 +1,17 @@
+# index.html must never be cached: it names the hashed bundles for a given
+# build. A stale copy points at chunk hashes that no longer exist, those 404s
+# fall through to the SPA rewrite and return HTML, and the browser rejects them
+# ("Expected a JavaScript-or-Wasm module script ... responded with text/html").
+/
+  Cache-Control: no-cache, must-revalidate
+
+/index.html
+  Cache-Control: no-cache, must-revalidate
+
+# Hashed filenames change on every build, so these are safe to cache forever.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /sitemap.xml
   Content-Type: application/xml; charset=utf-8
 
