@@ -1,7 +1,23 @@
 // Typed client for the portfolio backend (FastAPI). All admin writes attach the
 // JWT stored by lib/auth; public GETs are unauthenticated.
 
-const BASE = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
+// VITE_API_URL is inlined at BUILD time. If the deploy platform doesn't set it,
+// falling back to localhost ships a bundle that asks the *visitor's* machine for
+// the API — every request fails and the site silently renders its static
+// fallbacks. So only use the localhost default during local dev; in a
+// production build a missing value is a deploy misconfiguration we surface
+// loudly rather than paper over.
+const CONFIGURED_API_URL = (import.meta.env.VITE_API_URL ?? '').trim();
+
+if (import.meta.env.PROD && !CONFIGURED_API_URL) {
+  console.error(
+    '[api] VITE_API_URL is not set for this production build. Set it in your ' +
+    'hosting provider\'s environment variables and redeploy — the site will ' +
+    'otherwise show only fallback content.',
+  );
+}
+
+const BASE = (CONFIGURED_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
 const TOKEN_KEY = 'admin_token';
 
