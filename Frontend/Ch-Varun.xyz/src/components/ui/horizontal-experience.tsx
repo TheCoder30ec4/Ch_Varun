@@ -13,6 +13,9 @@ export interface ExperienceItem {
   role: string;
   logo?: string;
   image?: string;
+  location?: string;
+  industry?: string;
+  website?: string;
   description?: string;
   projects?: ExperienceProject[];
 }

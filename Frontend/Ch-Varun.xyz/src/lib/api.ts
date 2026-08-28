@@ -80,6 +80,9 @@ export interface Experience {
   role: string;
   logo?: string | null;
   image?: string | null;
+  location?: string | null;
+  industry?: string | null;
+  website?: string | null;
   description?: string | null;
   projects: ExperienceProject[];
   sort_order: number;
@@ -150,6 +153,7 @@ export interface CacheSnapshot {
 export interface SitemapResult {
   sitemap: { pages: number; blogs: number; experience: number; works: number; generated_at: string };
   pings: Record<string, string>;
+  llms?: { bytes: number; path: string };
 }
 
 export interface ContactInput {

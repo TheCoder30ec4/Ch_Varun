@@ -956,24 +956,63 @@ body,
   color: var(--color-text);
 }
 
-.about .lead h1,
-.about .lead h2,
-.about .lead h3 {
-  margin: 0;
-  font-family: inherit;
-  font-size: inherit;
-  font-weight: inherit;
-  line-height: inherit;
-  color: inherit;
+/* ── Rendered markdown (shared) ──
+   Same rules as BlogDetailPage's inline block, hoisted here so markdown also
+   renders on pages that never mount the blog (About). Without these, Tailwind
+   preflight strips list bullets, margins, and heading sizes. */
+.md-content { color: rgba(255, 255, 255, 0.62); font-size: 1rem; line-height: 1.85; }
+.md-content > *:first-child { margin-top: 0; }
+.md-content p { margin: 0 0 1.6rem; }
+.md-content h1, .md-content h2, .md-content h3, .md-content h4 {
+  color: #fff; font-weight: 700; line-height: 1.3; margin: 2.4rem 0 1rem; letter-spacing: -0.01em;
 }
+.md-content h1 { font-size: 1.7rem; }
+.md-content h2 { font-size: 1.4rem; }
+.md-content h3 { font-size: 1.18rem; }
+.md-content h4 { font-size: 1.02rem; }
+.md-content a { color: var(--color-accent); text-decoration: none; border-bottom: 1px solid rgba(212, 175, 55, 0.35); }
+.md-content a:hover { border-bottom-color: var(--color-accent); }
+.md-content ul, .md-content ol { margin: 0 0 1.6rem; padding-left: 1.4rem; }
+.md-content ul { list-style: disc; }
+.md-content ol { list-style: decimal; }
+.md-content li { margin: 0.4rem 0; }
+.md-content blockquote {
+  margin: 1.6rem 0; padding: 0.4rem 1.25rem; color: rgba(255, 255, 255, 0.5);
+  border-left: 3px solid rgba(212, 175, 55, 0.4); font-style: italic;
+}
+.md-content code {
+  font-family: var(--font-mono, monospace); font-size: 0.88em;
+  background: rgba(255, 255, 255, 0.07); padding: 0.15em 0.4em; border-radius: 5px; color: #e7c66b;
+}
+.md-content pre {
+  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px; padding: 1.1rem 1.25rem; overflow-x: auto; margin: 0 0 1.6rem;
+}
+.md-content pre code { background: none; padding: 0; color: rgba(255, 255, 255, 0.8); font-size: 0.85rem; }
+.md-content img { max-width: 100%; height: auto; border-radius: 12px; margin: 1.5rem 0; }
+.md-content hr { border: none; border-top: 1px solid rgba(255, 255, 255, 0.1); margin: 2.2rem 0; }
 
-.about .lead h2 + p,
-.about .lead h1 + p,
-.about .lead h3 + p {
+/* About-page markdown: display-serif headline + accent intro over the shared
+   .md-content base. (The old `.lead` class must NOT wrap markdown — its
+   clamp() font-size cascades into every unstyled child.) */
+.about .about-md { font-size: clamp(16px, 1.4vw, 18px); }
+.about .about-md h1,
+.about .about-md h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -.005em;
+  color: var(--color-text-90);
+  margin: 0 0 1.2rem;
+}
+.about .about-md h1 + p,
+.about .about-md h2 + p {
+  font-family: var(--font-display);
   font-style: italic;
+  font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+  line-height: 1.5;
   color: var(--color-text);
-  font-size: clamp(1.6rem, 3vw, 2.6rem);
-  margin-top: var(--space-2);
 }
 
 .rabbit-word {
@@ -998,7 +1037,45 @@ body,
   backdrop-filter: var(--blur-sm);
 }
 
-.about p {
+/* ── Impact experience (About page) ──
+   Layout lives here (not in Tailwind utilities) because this file's unlayered
+   rules outrank Tailwind's layers — defining it once here guarantees the
+   reference's 3-column arrangement. */
+.impact-experience .xp-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+  padding: 4rem 2rem;
+  overflow: hidden;
+  background: transparent;
+  border: 1px solid var(--color-border-light);
+  transition: border-color 0.3s ease;
+}
+
+.impact-experience .xp-row:hover {
+  border-color: transparent;
+}
+
+@media (min-width: 768px) {
+  .impact-experience .xp-row {
+    /* company | facts | description — the reference's 3/4/5 split */
+    grid-template-columns: 3fr 4fr 5fr;
+  }
+}
+
+.impact-experience .xp-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 3rem;
+  row-gap: 1.25rem;
+  align-content: start;
+}
+
+/* Bio copy only — :not() keeps these page-level type rules from leaking into
+   self-contained components (e.g. the experience section) that style their
+   own text with utility classes. */
+.about p:not(.impact-experience p):not(.about-md p) {
   margin-top: var(--space-6);
   color: var(--color-text-70);
   font-size: clamp(18px, 2vw, 22px);
@@ -1053,8 +1130,10 @@ body,
   overflow: hidden;
   background: linear-gradient(135deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02));
   backdrop-filter: var(--blur-sm);
-  aspect-ratio: 10/10;
+  aspect-ratio: 7/8;
   width: 100%;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .portrait img {

@@ -1,0 +1,57 @@
+# Ch Varun
+
+> AI Agent engineer. Based in Bengaluru, IN.
+
+## About
+
+## AI Engineer · LLM & Agent Systems
+
+*I build AI systems that run at enterprise scale, not proof-of-concepts. At HashedIn by Deloitte, I engineer production LLM infrastructure used by 5,000+ developers daily and ship AI agent systems for Fortune 500 clients across the US.*
+
+**Highlights**
+
+- OAuth2 + LLM gateway serving 5,000+ developers
+- Multi-agent content system that cut creation time by 80%
+- Autonomous agent framework that cut task failures by 45%
+- Open-source MCP server handling 100+ concurrent sessions
+
+**Skills**
+
+`LLMs` `AI Agents` `LangChain` `LangGraph` `RAG` `MCP` `Python` `TypeScript` `FastAPI` `System Design` `Distributed Systems` `AWS` `GCP` `Docker` `CI/CD` `React`
+
+---
+
+[Let's talk →](mailto:varun30ec4@gmail.com)
+
+Currently open to new roles and opportunities.
+
+## Pages
+
+- [Home](https://ch-varun.xyz/): Landing page and introduction.
+- [About](https://ch-varun.xyz/about): Background, skills, and experience.
+- [Works](https://ch-varun.xyz/works): Selected projects and engineering work.
+- [Blogs](https://ch-varun.xyz/blogs): Writing on AI, engineering, and systems.
+- [Contact](https://ch-varun.xyz/contact): Get in touch.
+
+## Experience
+
+- [Software Engineer · HashedIn by Deloitte · 2025–Present](https://ch-varun.xyz/experience/software-engineer-hashedin): Building production-grade AI agent systems and LLM infrastructure for Fortune 500 clients — from enterprise auth gateways to multi-agent content generation systems.
+- [Intern · HashedIn by Deloitte · 2025](https://ch-varun.xyz/experience/intern-hashedin): Multi-stack engineering bootcamp across Java/Spring, Angular, Python/GenAI, and C/.NET, then led a 5-engineer team building a full-stack RAG legal document platform.
+- [Software Engineer Intern · DeepDive Labs · 2024–25](https://ch-varun.xyz/experience/swe-intern-deepdive): Resolved production issues on a Python microservices backend for a regulatory compliance document-review platform on AWS.
+
+## Projects
+
+- [Agent Assist — Enterprise AI Copilot](https://ch-varun.xyz/works): Engineered enterprise OAuth2 + LLM gateway infrastructure and an observability pipeline serving thousands of developers on a Fortune 500 client platform. (Tech: Python, TypeScript, LangGraph, MCP, OAuth2)
+- [Enterprise Marketing Agent](https://ch-varun.xyz/works): Built a distributed multi-agent content generation system for enterprise marketing teams, cutting content creation time dramatically. (Tech: GCP, LangChain, FastAPI, Distributed Systems)
+- [AgentV2 — Autonomous Agent Framework](https://ch-varun.xyz/works): A stateful multi-step reasoning agent framework with a reflection loop, published to PyPI with an active developer community. (Tech: Python, LangGraph, PyPI, Agent Systems)
+- [OneForAll MCP Server](https://ch-varun.xyz/works): A per-user MCP server architecture with a modular plugin registry, supporting isolated concurrent sessions at scale. (Tech: Python, MCP, Docker, Open Source)
+
+## Writing
+
+- [efuvhklsdf](https://ch-varun.xyz/blog/chjsadbfakdsbkafb): fwefbswjkhef
+- [Building AI Systems at Scale](https://ch-varun.xyz/blog/building-ai-systems-at-scale): Architectural patterns and infrastructure choices that make production AI reliable.
+
+## Optional
+
+- [Sitemap](https://ch-varun.xyz/sitemap.xml): Full URL index.
+- [robots.txt](https://ch-varun.xyz/robots.txt): Crawl directives.

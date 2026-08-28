@@ -14,6 +14,8 @@ const FONT_SANS =
   '"PP Neue Montreal", system-ui, -apple-system, sans-serif';
 
 /* Shared text layout (in SVG viewBox units) */
+// Hero copy. `name` and the quote lines are overridden at runtime from the
+// admin's site settings (display_name / tagline) — see applyHeroCopy below.
 const LAYOUT = {
   name:   { text: 'Ch Varun',   x: 500, y: 230, size: 100, font: 'cursive' as const, alpha: 0.9 },
   label:  { text: 'I build with', x: 500, y: 300, size: 18,  font: 'sans'   as const, alpha: 0.5 },
@@ -24,7 +26,34 @@ const LAYOUT = {
             x: 500, y: 400, size: 13, font: 'sans' as const, alpha: 0.4 },
   q2:     { text: 'obsession, and an unrelenting pursuit of something better.',
             x: 500, y: 425, size: 13, font: 'sans' as const, alpha: 0.4 },
-} as const;
+};
+
+const DEFAULT_QUOTE = [LAYOUT.q1.text, LAYOUT.q2.text] as const;
+
+/** Split a tagline across the two quote lines, breaking on a word boundary. */
+function splitTagline(tagline: string): [string, string] {
+  const words = tagline.trim().split(/\s+/);
+  if (words.length < 2) return [tagline.trim(), ''];
+  let best = 1;
+  const total = tagline.length;
+  for (let i = 1; i < words.length; i++) {
+    const left = words.slice(0, i).join(' ').length;
+    if (Math.abs(left - total / 2) < Math.abs(words.slice(0, best).join(' ').length - total / 2)) best = i;
+  }
+  return [words.slice(0, best).join(' '), words.slice(best).join(' ')];
+}
+
+/**
+ * Point the hero copy at the admin's settings. LAYOUT is module-level (46
+ * references across the canvas + SVG paths), so overriding in place is far
+ * less invasive than threading text through every one.
+ */
+function applyHeroCopy(name?: string, tagline?: string) {
+  LAYOUT.name.text = name?.trim() || 'Ch Varun';
+  const [a, b] = tagline?.trim() ? splitTagline(tagline) : DEFAULT_QUOTE;
+  LAYOUT.q1.text = a;
+  LAYOUT.q2.text = b;
+}
 
 /* ====================================================================
    Types
@@ -327,7 +356,15 @@ function WritingIntro({ onComplete }: { onComplete: () => void }) {
 /* ====================================================================
    Main PongText component
    ==================================================================== */
-export default function PongText({ className = '' }: { className?: string }) {
+export default function PongText({
+  className = '',
+  name,
+  tagline,
+}: { className?: string; name?: string; tagline?: string }) {
+  // Applied during render so the SVG intro and the canvas line-builder (which
+  // both read LAYOUT synchronously) pick up the settings copy on first paint.
+  applyHeroCopy(name, tagline);
+
   const [introComplete, setIntroComplete] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -502,7 +539,9 @@ export default function PongText({ className = '' }: { className?: string }) {
       window.removeEventListener('resize', resize);
       cancelAnimationFrame(rafRef.current);
     };
-  }, []);
+    // Settings arrive after first paint — rerun so the canvas rebuilds its
+    // lines (and collision grid) from the updated hero copy.
+  }, [name, tagline]);
 
   const handleIntroComplete = useCallback(() => {
     setIntroComplete(true);

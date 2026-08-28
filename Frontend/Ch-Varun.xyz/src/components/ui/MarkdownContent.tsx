@@ -85,7 +85,7 @@ export default function MarkdownContent({ content }: { content: string }) {
         components={{
           img: ({ src, alt }) => (
             <img
-              src={resolveUrl(typeof src === 'string' ? src : '') ?? (src as string)}
+              src={typeof src === 'string' ? src : ''}
               alt={alt ?? ''}
               loading="lazy"
               style={{ maxWidth: '100%', height: 'auto', borderRadius: 12, margin: '1.5rem 0', display: 'block' }}

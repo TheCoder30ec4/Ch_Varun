@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit2, Trash2, Link as LinkIcon, Briefcase, X, Loader2 } from 'lucide-react';
+import { Plus, Edit2, Trash2, Link as LinkIcon, Briefcase, Image as ImageIcon, Upload, X, Loader2 } from 'lucide-react';
 import { api, type Work } from '../../lib/api';
 import { slugify, errMessage, parseList } from '../../lib/adminHelpers';
 import { logout } from '../../lib/auth';
@@ -17,6 +17,8 @@ export default function ManageWorks() {
   const [isOpen, setIsOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Work | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const imageFileRef = useRef<HTMLInputElement>(null);
 
   const reauth = (msg: string) => {
     if (msg.includes('session expired')) { logout(); navigate('/admin/login'); }
@@ -45,6 +47,23 @@ export default function ManageWorks() {
       await api.works.remove(w.id);
     } catch (err) {
       setWorks(prev); const m = errMessage(err); setError(m); reauth(m);
+    }
+  };
+
+  const onPickImage = () => imageFileRef.current?.click();
+  const onImageSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !editTarget) return;
+    setUploadingImage(true); setError('');
+    try {
+      const updated = await api.works.uploadImage(editTarget.id, file);
+      setWorks(works.map(w => w.id === updated.id ? updated : w));
+      setEditTarget(updated);
+    } catch (err) {
+      const m = errMessage(err); setError(m); reauth(m);
+    } finally {
+      setUploadingImage(false);
     }
   };
 
@@ -123,14 +142,21 @@ export default function ManageWorks() {
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                  {['Project', 'Tags', 'Role', 'Actions'].map((h, i) => (
-                    <th key={h} style={{ padding: '14px 20px', textAlign: i === 3 ? 'right' : 'left', fontSize: 11, fontWeight: 500, color: 'rgba(255,255,255,0.35)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{h}</th>
+                  {['', 'Project', 'Tags', 'Role', 'Actions'].map((h, i) => (
+                    <th key={h || 'thumb'} style={{ padding: '14px 20px', textAlign: i === 4 ? 'right' : 'left', fontSize: 11, fontWeight: 500, color: 'rgba(255,255,255,0.35)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {works.map(w => (
                   <tr key={w.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                    <td style={{ padding: '16px 0 16px 20px' }}>
+                      <div style={{ width: 44, height: 44, borderRadius: 8, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
+                        {w.image
+                          ? <img src={w.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          : <ImageIcon style={{ width: 16, height: 16, color: 'rgba(255,255,255,0.2)' }} />}
+                      </div>
+                    </td>
                     <td style={{ padding: '16px 20px' }}>
                       <p style={{ fontWeight: 600, color: '#fff', margin: 0 }}>{w.title}</p>
                       <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: '3px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 260 }}>{w.description}</p>
@@ -174,6 +200,27 @@ export default function ManageWorks() {
               <button onClick={() => setIsOpen(false)} style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: 'none', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X style={{ width: 14, height: 14 }} /></button>
             </div>
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {!editTarget && (
+                <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: 0 }}>Save the project first, then edit it to upload a preview image.</p>
+              )}
+              {editTarget && (
+                <div>
+                  <label style={lbl}>Preview Image</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div style={{ width: 64, height: 64, borderRadius: 10, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
+                      {editTarget.image
+                        ? <img src={editTarget.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        : <ImageIcon style={{ width: 22, height: 22, color: 'rgba(255,255,255,0.2)' }} />}
+                    </div>
+                    <input ref={imageFileRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/avif" onChange={onImageSelected} style={{ display: 'none' }} />
+                    <button type="button" onClick={onPickImage} disabled={uploadingImage} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '9px 16px', borderRadius: 10, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontWeight: 600, fontSize: 13, cursor: uploadingImage ? 'not-allowed' : 'pointer', opacity: uploadingImage ? 0.7 : 1 }}>
+                      {uploadingImage ? <Loader2 style={{ width: 13, height: 13, animation: 'spin 0.8s linear infinite' }} /> : <Upload style={{ width: 13, height: 13 }} />}
+                      {editTarget.image ? 'Replace' : 'Upload'}
+                    </button>
+                    <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>PNG, JPEG, GIF, WebP, SVG, AVIF — max 2MB</span>
+                  </div>
+                </div>
+              )}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                 <div><label style={lbl}>Title</label><input name="title" defaultValue={editTarget?.title} placeholder="NextGen AI" required style={inp} /></div>
                 <div><label style={lbl}>Role</label><input name="role" defaultValue={editTarget?.role} placeholder="Startup Labs" required style={inp} /></div>

@@ -1,9 +1,18 @@
 import PongText from '../components/ui/pong-text';
+import { useSiteSettings } from '../lib/content';
 
 export default function HomePage() {
+  const { settings } = useSiteSettings();
+  const name = settings?.display_name?.trim() || 'Ch Varun';
+  const tagline = settings?.tagline?.trim() || '';
+  const location = settings?.location?.trim() || '';
+
   return (
     <section className="home">
-      <h1 className="sr-only">Varun Chaduvula — AI Engineer & Developer</h1>
+      <h1 className="sr-only">
+        {name}{tagline ? ` — ${tagline}` : ' — AI Engineer & Developer'}
+        {location ? ` · ${location}` : ''}
+      </h1>
 
       <div className="hero-stage" aria-label="Pong hero">
         {/* Corner ticks */}
@@ -15,7 +24,7 @@ export default function HomePage() {
         </div>
 
         {/* Pong canvas — renders Ch Varun, "I build with love/hate", and quote */}
-        <PongText className="pong-canvas" />
+        <PongText className="pong-canvas" name={name} tagline={tagline} />
       </div>
 
       {/* Vertical socials */}

@@ -57,56 +57,72 @@ def _lastmod(dt: datetime | None) -> str:
     return dt.date().isoformat() if dt else _today()
 
 
-def generate(db: Session) -> dict:
-    """Write the sitemap files and return a summary of URL counts."""
-    out_dir = Path(cfg.sitemap_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+SECTIONS = ("pages", "blogs", "experience")
+
+
+def _blocks(db: Session, name: str) -> list[str]:
+    """URL blocks for one sitemap section, rendered from live content."""
     base = cfg.site_url.rstrip("/")
     today = _today()
 
-    # pages.xml — static pages + works (works render under /works on one page)
-    works = db.query(Work).all()
-    page_blocks = [_url_block(f"{base}{p}", today, freq, pr) for p, pr, freq in STATIC_PAGES]
-    (out_dir / "pages.xml").write_text(_urlset(page_blocks))
+    if name == "pages":
+        # Static pages (works render under /works on one page).
+        return [_url_block(f"{base}{p}", today, freq, pr) for p, pr, freq in STATIC_PAGES]
 
-    # blogs.xml — published blogs only
-    blogs = [b for b in db.query(Blog).all() if b.published]
-    blog_blocks = [
-        _url_block(f"{base}/blog/{b.slug}", _lastmod(b.updated_at), "monthly", "0.8")
-        for b in blogs
-    ]
-    (out_dir / "blogs.xml").write_text(_urlset(blog_blocks or [
-        _url_block(f"{base}/blogs", today, "weekly", "0.8")
-    ]))
+    if name == "blogs":
+        blogs = [b for b in db.query(Blog).all() if b.published]
+        return [
+            _url_block(f"{base}/blog/{b.slug}", _lastmod(b.updated_at), "monthly", "0.8")
+            for b in blogs
+        ] or [_url_block(f"{base}/blogs", today, "weekly", "0.8")]
 
-    # experience.xml
-    exps = db.query(Experience).all()
-    exp_blocks = [
-        _url_block(f"{base}/experience/{e.slug}", _lastmod(e.updated_at), "monthly", "0.7")
-        for e in exps
-    ]
-    (out_dir / "experience.xml").write_text(_urlset(exp_blocks or [
-        _url_block(f"{base}/about", today, "monthly", "0.7")
-    ]))
+    if name == "experience":
+        exps = db.query(Experience).all()
+        return [
+            _url_block(f"{base}/experience/{e.slug}", _lastmod(e.updated_at), "monthly", "0.7")
+            for e in exps
+        ] or [_url_block(f"{base}/about", today, "monthly", "0.7")]
 
-    # Index
-    index = (
+    raise KeyError(name)
+
+
+def render_section(db: Session, name: str) -> str:
+    """Full <urlset> XML for one section. Raises KeyError if unknown."""
+    return _urlset(_blocks(db, name))
+
+
+def render_index() -> str:
+    """The <sitemapindex> XML pointing at each section."""
+    base = cfg.site_url.rstrip("/")
+    today = _today()
+    return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n\n'
         + "\n".join(
             f"  <sitemap>\n    <loc>{base}/sitemaps/{name}.xml</loc>\n    "
             f"<lastmod>{today}</lastmod>\n  </sitemap>"
-            for name in ("pages", "blogs", "experience")
+            for name in SECTIONS
         )
         + "\n\n</sitemapindex>\n"
     )
-    (out_dir.parent / "sitemap.xml").write_text(index)
+
+
+def generate(db: Session) -> dict:
+    """Write the sitemap files and return a summary of URL counts."""
+    out_dir = Path(cfg.sitemap_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    counts: dict[str, int] = {}
+    for name in SECTIONS:
+        blocks = _blocks(db, name)
+        counts[name] = len(blocks)
+        (out_dir / f"{name}.xml").write_text(_urlset(blocks))
+
+    (out_dir.parent / "sitemap.xml").write_text(render_index())
 
     return {
-        "pages": len(page_blocks),
-        "blogs": len(blog_blocks),
-        "experience": len(exp_blocks),
-        "works": len(works),
+        **counts,
+        "works": db.query(Work).count(),
         "generated_at": datetime.now(timezone.utc).isoformat(),
     }
 

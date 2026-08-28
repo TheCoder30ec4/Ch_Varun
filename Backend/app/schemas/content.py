@@ -20,6 +20,9 @@ class ExperienceBase(BaseModel):
     role: str
     logo: str | None = None
     image: str | None = None
+    location: str | None = None
+    industry: str | None = None
+    website: str | None = None
     description: str | None = None
     projects: list[ExperienceProject] = Field(default_factory=list)
     sort_order: int = 0
@@ -36,6 +39,9 @@ class ExperienceUpdate(BaseModel):
     role: str | None = None
     logo: str | None = None
     image: str | None = None
+    location: str | None = None
+    industry: str | None = None
+    website: str | None = None
     description: str | None = None
     projects: list[ExperienceProject] | None = None
     sort_order: int | None = None

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 import SiteLayout from './components/ui/demo'
 import HomePage from './pages/HomePage'
@@ -59,6 +59,25 @@ function App() {
   const [isChatOpen, setIsChatOpen] = useState(false)
   const { settings: site } = useSiteSettings()
   const location = useLocation()
+
+  // Site Configuration → document head. Blog/experience detail pages set their
+  // own title on mount, so only apply this on routes that don't.
+  useEffect(() => {
+    if (!site) return
+    const isDetailPage = /^\/(blog|experience)\//.test(location.pathname)
+    if (isDetailPage) return
+
+    if (site.site_title?.trim()) document.title = site.site_title.trim()
+    if (site.site_description?.trim()) {
+      const desc = site.site_description.trim()
+      for (const sel of ['meta[name="description"]', 'meta[property="og:description"]']) {
+        document.querySelector(sel)?.setAttribute('content', desc)
+      }
+    }
+    if (site.site_title?.trim()) {
+      document.querySelector('meta[property="og:title"]')?.setAttribute('content', site.site_title.trim())
+    }
+  }, [site, location.pathname])
 
   // Admin area (and login) must stay reachable so maintenance can be turned off.
   const isAdminPath = location.pathname.startsWith('/admin')

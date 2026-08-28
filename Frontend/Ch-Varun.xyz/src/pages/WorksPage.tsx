@@ -37,6 +37,7 @@ export default function WorksPage() {
                 </div>
               </div>
               <div className="visual">
+                {work.image && <img src={work.image} alt={work.title} loading="lazy" />}
                 <span className="v-tag">Preview</span>
               </div>
             </div>

@@ -47,6 +47,9 @@ class Experience(TimestampMixin, Base):
     role: Mapped[str] = mapped_column(String(200))
     logo: Mapped[str | None] = mapped_column(String(500), nullable=True)
     image: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    location: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    industry: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    website: Mapped[str | None] = mapped_column(String(500), nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     # [{ "name": str, "description": str }, ...]
     projects: Mapped[list | None] = mapped_column(JSON, default=list)

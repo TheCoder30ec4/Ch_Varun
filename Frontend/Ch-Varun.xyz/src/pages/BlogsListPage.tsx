@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useBlogs } from '../lib/content';
+import { useBlogs, useSiteSettings } from '../lib/content';
 
 const categories = ['All', 'AI/ML', 'Tech', 'DevOps'];
 
 export default function BlogsListPage() {
   const [active, setActive] = useState('All');
   const { blogs } = useBlogs();
+  const { settings } = useSiteSettings();
   const filtered = active === 'All' ? blogs : blogs.filter(b => b.category === active);
 
   useEffect(() => {
@@ -122,7 +123,9 @@ export default function BlogsListPage() {
 
       <div className="bll-header">
         <div>
-          <span className="bll-count">{filtered.length} articles</span>
+          {settings?.show_blog_count !== false && (
+            <span className="bll-count">{filtered.length} articles</span>
+          )}
           <h1 className="bll-heading">All Blogs</h1>
         </div>
         <div className="bll-filters">

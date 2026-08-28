@@ -4,6 +4,8 @@ Disallow: /admin
 Disallow: /admin/
 Disallow: /assets/
 
+# Structured site summary for LLMs: https://ch-varun.xyz/llms.txt
+
 Sitemap: https://ch-varun.xyz/sitemap.xml
 Sitemap: https://ch-varun.xyz/sitemaps/blogs.xml
 Sitemap: https://ch-varun.xyz/sitemaps/experience.xml
@@ -19,4 +21,29 @@ User-agent: Slurp
 Allow: /
 
 User-agent: DuckDuckBot
+Allow: /
+
+# AI crawlers / assistants — see /llms.txt for a structured site summary.
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
 Allow: /

@@ -61,6 +61,9 @@ export default function ManageExperience() {
       title,
       role: (fd.get('role') as string).trim(),
       year: (fd.get('year') as string).trim(),
+      location: (fd.get('location') as string).trim() || null,
+      industry: (fd.get('industry') as string).trim() || null,
+      website: (fd.get('website') as string).trim() || null,
       description: (fd.get('description') as string).trim() || null,
       projects: parseProjects(fd.get('projects') as string),
       sort_order: Number(fd.get('sort_order')) || 0,
@@ -179,6 +182,11 @@ export default function ManageExperience() {
                 <div><label style={lbl}>Year Range</label><input name="year" defaultValue={editTarget?.year} placeholder="2023–24" required style={inp} /></div>
                 <div><label style={lbl}>Slug (optional)</label><input name="slug" defaultValue={editTarget?.slug} placeholder="auto" style={inp} /></div>
                 <div><label style={lbl}>Sort Order</label><input name="sort_order" type="number" defaultValue={editTarget?.sort_order ?? 0} style={inp} /></div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14 }}>
+                <div><label style={lbl}>Location</label><input name="location" defaultValue={editTarget?.location ?? ''} placeholder="Bengaluru, IN" style={inp} /></div>
+                <div><label style={lbl}>Industry</label><input name="industry" defaultValue={editTarget?.industry ?? ''} placeholder="AI Consulting" style={inp} /></div>
+                <div><label style={lbl}>Website</label><input name="website" defaultValue={editTarget?.website ?? ''} placeholder="www.example.com" style={inp} /></div>
               </div>
               <div><label style={lbl}>Description</label><textarea name="description" defaultValue={editTarget?.description ?? ''} placeholder="What you did in this role..." rows={3} style={{ ...inp, height: 'auto', padding: '10px 14px', resize: 'none' }} /></div>
               <div>

@@ -125,7 +125,8 @@ export default function Settings() {
     guarded('Regenerating the sitemap', 'sitemap', async code => {
       const res = await api.settings.regenerateSitemap(code);
       const s = res.sitemap;
-      setSitemapInfo(`${s.pages} pages · ${s.blogs} blogs · ${s.experience} experience entries — ${new Date(s.generated_at).toLocaleString()}`);
+      const llms = res.llms ? ` · llms.txt (${res.llms.bytes.toLocaleString()} bytes)` : '';
+      setSitemapInfo(`${s.pages} pages · ${s.blogs} blogs · ${s.experience} experience entries${llms} — ${new Date(s.generated_at).toLocaleString()}`);
       // sitemap endpoint doesn't return settings; keep current
       return undefined;
     }, 'Sitemap regenerated');
@@ -254,10 +255,10 @@ export default function Settings() {
 
           {/* Search Indexing */}
           <div style={card}>
-            <SectionHeader icon={Search} title="Search Indexing" description="Regenerate the sitemap from your live content so search engines find new pages." />
+            <SectionHeader icon={Search} title="Search Indexing" description="Regenerate the sitemap and llms.txt from your live content so search engines and AI crawlers find new pages." />
             <div style={{ padding: '18px 22px' }}>
               <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', margin: '0 0 14px', lineHeight: 1.6 }}>
-                This rebuilds <code style={{ color: 'var(--color-accent)' }}>sitemap.xml</code> from your current works, blogs, and experience, then notifies search engines.
+                This rebuilds <code style={{ color: 'var(--color-accent)' }}>sitemap.xml</code> and <code style={{ color: 'var(--color-accent)' }}>llms.txt</code> (a structured summary for AI crawlers) from your current works, blogs, and experience, then notifies search engines.
                 Google and Bing no longer accept on-demand "index this page" requests, so new content is picked up on their next crawl (submit the sitemap once in Search Console to speed this up).
               </p>
               {sitemapInfo && (

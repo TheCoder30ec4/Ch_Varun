@@ -43,6 +43,9 @@ function mapExperience(e: ApiExperience): ExperienceItem {
     role: e.role,
     logo: e.logo ?? '',
     image: e.image ?? undefined,
+    location: e.location ?? undefined,
+    industry: e.industry ?? undefined,
+    website: e.website ?? undefined,
     description: e.description ?? undefined,
     projects: e.projects,
   };
@@ -56,6 +59,7 @@ export interface WorkItem {
   bullets: string[];
   tags: string[];
   link?: string;
+  image?: string;
 }
 function mapWork(w: ApiWork): WorkItem {
   return {
@@ -63,6 +67,7 @@ function mapWork(w: ApiWork): WorkItem {
     title: w.title,
     role: w.role,
     desc: w.description ?? '',
+    image: w.image ?? undefined,
     bullets: w.bullets,
     tags: w.tags,
     link: w.link ?? undefined,
@@ -216,6 +221,7 @@ export function useWorks() {
 export function useAboutSnapshot() {
   const [about, setAbout] = useState<{ content: string; photo: string | null } | null>(null);
   const [experiences, setExperiences] = useState<ExperienceItem[]>(staticExperiences);
+  const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     let alive = true;
@@ -223,13 +229,14 @@ export function useAboutSnapshot() {
       .then(snap => {
         if (!alive) return;
         setAbout(snap.about);
+        setSettings(snap.settings);
         if (snap.experiences.length) setExperiences(snap.experiences.map(mapExperience));
       })
       .catch(() => { /* keep static fallback */ })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, []);
-  return { about, experiences, loading };
+  return { about, experiences, settings, loading };
 }
 
 // Site settings (maintenance mode, resume link, availability, location) —

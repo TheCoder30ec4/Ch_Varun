@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserCircle, Image as ImageIcon, Save, CheckCircle2, Loader2, Upload } from 'lucide-react';
-import { api, resolveUrl, type About } from '../../lib/api';
+import { api, type About } from '../../lib/api';
 import { logout } from '../../lib/auth';
 import { errMessage } from '../../lib/adminHelpers';
 
@@ -70,7 +70,7 @@ export default function ManageAbout() {
     } finally { setBusy(''); }
   };
 
-  const photoUrl = about ? resolveUrl(about.photo) : null;
+  const photoUrl = about?.photo ?? null;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 760 }}>

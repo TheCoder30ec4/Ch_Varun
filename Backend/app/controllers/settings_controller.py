@@ -10,13 +10,14 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
+from fastapi import Response
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.config import settings as cfg
 from app.database.core import get_db
 from app.schemas.settings import SettingsOut, SettingsUpdate
-from app.services import settings_service, sitemap_service
+from app.services import llms_service, settings_service, sitemap_service
 from app.services.auth_service import require_admin_with_totp
 
 router = APIRouter(prefix="/settings", tags=["settings"])
@@ -101,7 +102,43 @@ def regenerate_sitemap(
     db: Session = Depends(get_db),
     _: str = Depends(require_admin_with_totp),
 ):
-    """Rebuild sitemap.xml from live content and ping search engines."""
+    """Rebuild sitemap.xml + llms.txt from live content, and ping search engines."""
     summary = sitemap_service.generate(db)
     pings = sitemap_service.ping_search_engines()
-    return {"sitemap": summary, "pings": pings}
+    llms = llms_service.generate(db)
+    return {"sitemap": summary, "pings": pings, "llms": llms}
+
+
+@router.get("/llms.txt")
+def serve_llms_txt(db: Session = Depends(get_db)):
+    """Serve llms.txt (llmstxt.org) rendered from live content for AI crawlers."""
+    return Response(
+        content=llms_service.render(db),
+        media_type="text/plain; charset=utf-8",
+    )
+
+
+@router.get("/sitemap.xml")
+def serve_sitemap_index(db: Session = Depends(get_db)):
+    """Serve the sitemap index generated from live content.
+
+    The generator also writes into the frontend's `public/` dir, but those
+    files only reach visitors on the next build+deploy. Serving here means a
+    regenerate takes effect immediately for crawlers pointed at the API.
+    """
+    return Response(
+        content=sitemap_service.render_index(),
+        media_type="application/xml",
+    )
+
+
+@router.get("/sitemap/{name}.xml")
+def serve_sitemap_section(name: str, db: Session = Depends(get_db)):
+    """Serve one section (pages / blogs / experience) rendered from the DB."""
+    try:
+        return Response(
+            content=sitemap_service.render_section(db, name),
+            media_type="application/xml",
+        )
+    except KeyError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown sitemap section")
