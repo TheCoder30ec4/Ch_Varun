@@ -1,1 +1,9 @@
-/* /index.html 200
+# SPA fallback. Static files must be excluded BEFORE the catch-all — a bare
+# `/* /index.html 200` can shadow the hashed bundles under /assets, which then
+# return index.html and fail strict MIME checking ("Expected a JavaScript-or-Wasm
+# module script but the server responded with text/html").
+/assets/*  /assets/:splat  200
+/sitemaps/*  /sitemaps/:splat  200
+
+# Everything else is client-side routed.
+/*  /index.html  200
