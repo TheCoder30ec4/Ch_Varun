@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import { api, type AnalyticsSummary, type VisitorLog } from '../../lib/api';
 import { errMessage } from '../../lib/adminHelpers';
-import WorldMap, { type MapPoint } from '../../components/admin/WorldMap';
+import WorldMap, { labelFor, type MapPoint } from '../../components/admin/WorldMap';
 
 function iconFor(label: string) {
   const l = label.toLowerCase();
@@ -29,8 +29,7 @@ const td: React.CSSProperties = {
   padding: '11px 14px', fontSize: 12, color: 'rgba(255,255,255,0.7)', whiteSpace: 'nowrap',
 };
 
-const place = (v: { city?: string | null; region?: string | null; country?: string | null }) =>
-  [v.city, v.region, v.country].filter(Boolean).join(', ') || '—';
+const place = labelFor;
 
 const ago = (iso: string) => {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -160,7 +159,7 @@ export default function Dashboard() {
           </div>
 
           {/* Map + top pages */}
-          <div style={{ display: 'grid', gridTemplateColumns: '2.4fr 1fr', gap: 20 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '3fr 1fr', gap: 20 }}>
             <div style={card}>
               <div style={{ padding: '18px 22px 14px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
                 <p style={{ fontSize: 15, fontWeight: 600, color: '#fff', margin: 0 }}>Visitor Map</p>
