@@ -33,6 +33,7 @@ jobs:
         run: npm run build
         env:
           VITE_API_URL: https://ch-varun-1.onrender.com
+          VITE_CHAT_URL: https://ai-agent-website.varun30ec4.workers.dev/chat
           VITE_SNAPSHOT_URL: https://cache-website.varun30ec4.workers.dev/snapshot
 
       - name: Deploy to Cloudflare Pages
