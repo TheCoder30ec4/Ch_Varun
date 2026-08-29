@@ -17,6 +17,11 @@ export default function WorksPage() {
 
       {/* Timeline */}
       <div className="timeline">
+        {works.length === 0 && (
+          <p style={{ color: 'var(--color-text-50)', fontSize: 'var(--text-sm)', padding: 'var(--space-8) 0' }}>
+            Projects coming soon.
+          </p>
+        )}
         {works.map((work, idx) => (
           <div className={`entry${idx === 0 ? ' active' : ''}`} key={idx}>
             <div className="year"></div>

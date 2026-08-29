@@ -25,7 +25,12 @@ def refresh() -> dict:
     req = urllib.request.Request(
         url,
         method="POST",
-        headers={"Authorization": f"Bearer {cfg.cache_refresh_secret}"},
+        headers={
+            "Authorization": f"Bearer {cfg.cache_refresh_secret}",
+            # Cloudflare's edge blocks urllib's default UA with a 403 before
+            # the Worker ever runs, so identify ourselves explicitly.
+            "User-Agent": "ch-varun-backend/1.0",
+        },
     )
     try:
         with urllib.request.urlopen(req, timeout=_TIMEOUT_S) as res:

@@ -1,8 +1,13 @@
-// Public-site content loaders. Every hook here reads from the single
-// /cache/snapshot endpoint (one shared, cached fetch — see getSnapshot below)
-// instead of hitting /blogs, /works, /experiences, /settings separately, and
-// falls back to the bundled static data if the backend is unreachable, so the
-// public site renders even when the API is down.
+// Public-site content loaders.
+//
+// Every hook reads from the single /cache/snapshot endpoint (one shared fetch —
+// see getSnapshot below) rather than hitting /blogs, /works, /experiences and
+// /settings separately.
+//
+// The bundled static data is a fallback for an UNREACHABLE API only. It is
+// deliberately not used when the API responds with an empty list: guarding on
+// `.length` would make deleting the last item impossible to reflect, silently
+// resurrecting placeholder content on the live site.
 import { useEffect, useState } from 'react';
 import { api, type Blog as ApiBlog, type CacheSnapshot, type Experience as ApiExperience, type SiteSettings, type Work as ApiWork } from './api';
 import { blogs as staticBlogs, type Blog as PublicBlog } from '../data/blogs';
@@ -105,7 +110,7 @@ export function useBlogs() {
   useEffect(() => {
     let alive = true;
     getSnapshot()
-      .then(snap => { if (alive && snap.blogs.length) setBlogs(snap.blogs.filter(r => r.published).map(mapBlog)); })
+      .then(snap => { if (alive) setBlogs(snap.blogs.filter(r => r.published).map(mapBlog)); })
       .catch(() => { /* keep static fallback */ })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -145,7 +150,7 @@ export function useExperiences() {
   useEffect(() => {
     let alive = true;
     getSnapshot()
-      .then(snap => { if (alive && snap.experiences.length) setExperiences(snap.experiences.map(mapExperience)); })
+      .then(snap => { if (alive) setExperiences(snap.experiences.map(mapExperience)); })
       .catch(() => { /* keep static fallback */ })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -233,7 +238,7 @@ export function useWorks() {
   useEffect(() => {
     let alive = true;
     getSnapshot()
-      .then(snap => { if (alive && snap.works.length) setWorks(snap.works.map(mapWork)); })
+      .then(snap => { if (alive) setWorks(snap.works.map(mapWork)); })
       .catch(() => { /* keep static fallback */ })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -253,7 +258,7 @@ export function useAboutSnapshot() {
         if (!alive) return;
         setAbout(snap.about);
         setSettings(snap.settings);
-        if (snap.experiences.length) setExperiences(snap.experiences.map(mapExperience));
+        setExperiences(snap.experiences.map(mapExperience));
       })
       .catch(() => { /* keep static fallback */ })
       .finally(() => { if (alive) setLoading(false); });
