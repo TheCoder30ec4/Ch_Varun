@@ -128,4 +128,11 @@ class PageView(Base):
     user_agent: Mapped[str | None] = mapped_column(String(500), nullable=True)
     session_id: Mapped[str | None] = mapped_column(String(80), index=True, nullable=True)
     duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Visitor geo/network, resolved by the Cloudflare Worker (request.cf) and
+    # forwarded by the client. `ip` is personal data — see the privacy policy.
+    ip: Mapped[str | None] = mapped_column(String(45), nullable=True)  # IPv6-sized
+    city: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    region: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    timezone: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    isp: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)

@@ -158,7 +158,26 @@ export interface About {
   photo: string | null;
 }
 
+/** Visitor geo resolved at the edge by the Cloudflare Worker. */
+export interface VisitorInfo {
+  ip: string | null;
+  country: string | null;
+  city: string | null;
+  region: string | null;
+  timezone: string | null;
+  isp: string | null;
+}
+
+export interface PageViewPayload extends Partial<VisitorInfo> {
+  path: string;
+  referrer?: string;
+  session_id?: string;
+  duration_ms?: number;
+}
+
 export interface CacheSnapshot {
+  /** Present only when the snapshot is served via the Worker. */
+  visitor?: VisitorInfo;
   experiences: Experience[];
   works: Work[];
   blogs: Blog[];
@@ -183,12 +202,49 @@ export function resolveUrl(path: string | null | undefined): string | null {
   return path ? `${BASE}${path}` : null;
 }
 
+export interface GeoPoint {
+  ip: string | null;
+  city: string | null;
+  region: string | null;
+  country: string | null;
+  views: number;
+  unique_visitors: number;
+  last_seen: string;
+}
+
+export interface VisitorLog {
+  id: string;
+  path: string;
+  ip: string | null;
+  city: string | null;
+  region: string | null;
+  country: string | null;
+  timezone: string | null;
+  isp: string | null;
+  referrer: string | null;
+  user_agent: string | null;
+  session_id: string | null;
+  duration_ms: number | null;
+  created_at: string;
+}
+
 export interface AnalyticsSummary {
   total_views: number;
   unique_visitors: number;
+  unique_ips: number;
+  countries: number;
   avg_session_ms: number;
   top_pages: { path: string; views: number }[];
   stats: { label: string; value: string; change?: string | null; trend?: string | null }[];
+  geo: GeoPoint[];
+}
+
+export interface VisitFilter {
+  days?: number;
+  ip?: string;
+  country?: string;
+  city?: string;
+  limit?: number;
 }
 
 // ── API surface ──
@@ -289,9 +345,15 @@ export const api = {
   },
 
   analytics: {
-    summary: () => request<AnalyticsSummary>('GET', '/analytics/summary', undefined, { auth: true }),
-    collect: (view: { path: string; referrer?: string; country?: string; session_id?: string; duration_ms?: number }) =>
-      request<void>('POST', '/analytics/collect', view),
+    summary: (days = 30) =>
+      request<AnalyticsSummary>('GET', `/analytics/summary?days=${days}`, undefined, { auth: true }),
+    collect: (view: PageViewPayload) => request<void>('POST', '/analytics/collect', view),
+    visits: (filter: VisitFilter = {}) => {
+      const qs = new URLSearchParams(
+        Object.entries(filter).flatMap(([k, v]) => (v == null || v === '' ? [] : [[k, String(v)]])),
+      ).toString();
+      return request<VisitorLog[]>('GET', `/analytics/visits${qs ? `?${qs}` : ''}`, undefined, { auth: true });
+    },
   },
 
   contact: {

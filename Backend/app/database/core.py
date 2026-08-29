@@ -51,6 +51,11 @@ _NEW_COLUMNS = [
     ("experiences", "location", "VARCHAR(160)"),
     ("experiences", "industry", "VARCHAR(160)"),
     ("experiences", "website", "VARCHAR(500)"),
+    ("page_views", "ip", "VARCHAR(45)"),
+    ("page_views", "city", "VARCHAR(120)"),
+    ("page_views", "region", "VARCHAR(120)"),
+    ("page_views", "timezone", "VARCHAR(80)"),
+    ("page_views", "isp", "VARCHAR(200)"),
 ]
 
 

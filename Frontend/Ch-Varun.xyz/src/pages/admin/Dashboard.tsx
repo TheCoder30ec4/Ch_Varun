@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
-import { Users, Eye, MousePointerClick, TrendingUp, TrendingDown, Clock, ArrowUpRight, Loader2 } from 'lucide-react';
-import { api, type AnalyticsSummary } from '../../lib/api';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Users, Eye, Globe2, Clock, ArrowUpRight, Loader2, X, MapPin, RefreshCw,
+} from 'lucide-react';
+import { api, type AnalyticsSummary, type VisitorLog } from '../../lib/api';
 import { errMessage } from '../../lib/adminHelpers';
+import WorldMap, { type MapPoint } from '../../components/admin/WorldMap';
 
-// Pick a sensible icon for a stat card by its label.
 function iconFor(label: string) {
   const l = label.toLowerCase();
   if (l.includes('visitor')) return Users;
-  if (l.includes('bounce') || l.includes('click')) return MousePointerClick;
+  if (l.includes('countr')) return Globe2;
   if (l.includes('session') || l.includes('time') || l.includes('avg')) return Clock;
   return Eye;
 }
@@ -18,108 +20,279 @@ const card: React.CSSProperties = {
   borderRadius: 16,
 };
 
+const th: React.CSSProperties = {
+  padding: '10px 14px', textAlign: 'left', fontSize: 11, fontWeight: 500,
+  color: 'rgba(255,255,255,0.35)', letterSpacing: '0.06em', textTransform: 'uppercase',
+  whiteSpace: 'nowrap',
+};
+const td: React.CSSProperties = {
+  padding: '11px 14px', fontSize: 12, color: 'rgba(255,255,255,0.7)', whiteSpace: 'nowrap',
+};
+
+const place = (v: { city?: string | null; region?: string | null; country?: string | null }) =>
+  [v.city, v.region, v.country].filter(Boolean).join(', ') || '—';
+
+const ago = (iso: string) => {
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return `${Math.floor(s)}s ago`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return `${Math.floor(s / 86400)}d ago`;
+};
+
 export default function Dashboard() {
   const [data, setData] = useState<AnalyticsSummary | null>(null);
+  const [visits, setVisits] = useState<VisitorLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [logLoading, setLogLoading] = useState(false);
   const [error, setError] = useState('');
+  const [days, setDays] = useState(30);
 
-  useEffect(() => {
-    (async () => {
-      try { setData(await api.analytics.summary()); }
-      catch (err) { setError(errMessage(err)); }
-      finally { setLoading(false); }
-    })();
-  }, []);
+  // Active log filter — set by clicking a map dot or an IP in the table.
+  const [filter, setFilter] = useState<{ ip?: string; city?: string; country?: string; label: string } | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+
+  const loadSummary = useCallback(async () => {
+    setLoading(true); setError('');
+    try { setData(await api.analytics.summary(days)); }
+    catch (err) { setError(errMessage(err)); }
+    finally { setLoading(false); }
+  }, [days]);
+
+  const loadVisits = useCallback(async () => {
+    setLogLoading(true);
+    try {
+      setVisits(await api.analytics.visits({
+        days,
+        ip: filter?.ip,
+        city: filter?.city,
+        country: filter?.country,
+        limit: 200,
+      }));
+    } catch (err) { setError(errMessage(err)); }
+    finally { setLogLoading(false); }
+  }, [days, filter]);
+
+  useEffect(() => { loadSummary(); }, [loadSummary]);
+  useEffect(() => { loadVisits(); }, [loadVisits]);
+
+  const points: MapPoint[] = useMemo(
+    () => (data?.geo ?? []).map((g, i) => ({ ...g, key: `${g.country}-${g.city ?? i}` })),
+    [data],
+  );
+
+  const onSelect = (p: MapPoint | null) => {
+    if (!p) { setSelectedKey(null); setFilter(null); return; }
+    setSelectedKey(p.key);
+    setFilter({
+      city: p.city ?? undefined,
+      country: p.country ?? undefined,
+      label: place(p),
+    });
+  };
+
+  const filterByIp = (ip: string) => {
+    setSelectedKey(null);
+    setFilter({ ip, label: ip });
+  };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
-
-      {/* Header */}
-      <div>
-        <h1 style={{ fontSize: 26, fontWeight: 700, color: '#fff', margin: 0, letterSpacing: '-0.02em' }}>Analytics Overview</h1>
-        <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)', margin: '6px 0 0' }}>Welcome back, Varun. Here's how your portfolio is doing.</p>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+        <div>
+          <h1 style={{ fontSize: 26, fontWeight: 700, color: '#fff', margin: 0, letterSpacing: '-0.02em' }}>Analytics Overview</h1>
+          <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)', margin: '6px 0 0' }}>Where your visitors are, and what they read.</p>
+        </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {[7, 30, 90].map(d => (
+            <button
+              key={d}
+              onClick={() => setDays(d)}
+              style={{
+                padding: '7px 13px', borderRadius: 9, fontSize: 12, cursor: 'pointer',
+                background: days === d ? 'var(--color-accent)' : 'rgba(255,255,255,0.05)',
+                color: days === d ? '#000' : 'rgba(255,255,255,0.6)',
+                fontWeight: days === d ? 700 : 400,
+                border: '1px solid ' + (days === d ? 'transparent' : 'rgba(255,255,255,0.1)'),
+              }}
+            >
+              {d}d
+            </button>
+          ))}
+          <button
+            onClick={() => { loadSummary(); loadVisits(); }}
+            title="Refresh"
+            style={{
+              width: 32, height: 32, borderRadius: 9, cursor: 'pointer',
+              background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
+              color: 'rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}
+          >
+            <RefreshCw style={{ width: 14, height: 14 }} />
+          </button>
+        </div>
       </div>
 
       {error && (
         <div style={{ padding: '10px 14px', borderRadius: 10, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', color: '#f87171', fontSize: 13 }}>{error}</div>
       )}
-      {loading && (
-        <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.4)' }}><Loader2 style={{ width: 22, height: 22, animation: 'spin 0.8s linear infinite' }} /></div>
-      )}
 
-      {/* Stats */}
-      {!loading && (
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
-        {(data?.stats ?? []).map((stat) => {
-          const Icon = iconFor(stat.label);
-          const isUp = stat.trend !== 'down';
-          return (
-            <div key={stat.label} style={{ ...card, padding: 20, position: 'relative', overflow: 'hidden' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                <div style={{ width: 38, height: 38, borderRadius: 10, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon style={{ width: 18, height: 18, color: 'rgba(255,255,255,0.5)' }} />
+      {loading ? (
+        <div style={{ padding: 60, textAlign: 'center', color: 'rgba(255,255,255,0.4)' }}>
+          <Loader2 style={{ width: 22, height: 22, animation: 'spin 0.8s linear infinite' }} />
+        </div>
+      ) : (
+        <>
+          {/* Stats */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
+            {(data?.stats ?? []).map((stat) => {
+              const Icon = iconFor(stat.label);
+              return (
+                <div key={stat.label} style={{ ...card, padding: 20 }}>
+                  <div style={{ width: 38, height: 38, borderRadius: 10, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+                    <Icon style={{ width: 18, height: 18, color: 'rgba(255,255,255,0.5)' }} />
+                  </div>
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', margin: '0 0 4px', fontWeight: 500 }}>{stat.label}</p>
+                  <p style={{ fontSize: 28, fontWeight: 700, color: '#fff', margin: 0 }}>{stat.value}</p>
                 </div>
-                {stat.change && (
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, color: isUp ? '#4ade80' : '#f87171', background: isUp ? 'rgba(74,222,128,0.1)' : 'rgba(248,113,113,0.1)', padding: '3px 8px', borderRadius: 20 }}>
-                    {isUp ? <TrendingUp style={{ width: 11, height: 11 }} /> : <TrendingDown style={{ width: 11, height: 11 }} />}
-                    {stat.change}
-                  </span>
+              );
+            })}
+          </div>
+
+          {/* Map + top pages */}
+          <div style={{ display: 'grid', gridTemplateColumns: '2.4fr 1fr', gap: 20 }}>
+            <div style={card}>
+              <div style={{ padding: '18px 22px 14px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                <p style={{ fontSize: 15, fontWeight: 600, color: '#fff', margin: 0 }}>Visitor Map</p>
+                <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: '3px 0 0' }}>
+                  Click a location to filter the log below. Dot size scales with views.
+                </p>
+              </div>
+              <div style={{ padding: 18 }}>
+                {points.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '48px 16px' }}>
+                    <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.35)', margin: 0 }}>
+                      {(data?.total_views ?? 0) > 0
+                        ? 'Visits recorded, but without location data.'
+                        : 'No visits recorded yet.'}
+                    </p>
+                    <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.22)', margin: '6px 0 0' }}>
+                      {(data?.total_views ?? 0) > 0
+                        ? 'Location comes from Cloudflare, so it is only resolved on the deployed site — local visits never appear here.'
+                        : 'Visits appear once someone browses the site and accepts the cookie banner.'}
+                    </p>
+                  </div>
+                ) : (
+                  <WorldMap points={points} selected={selectedKey} onSelect={onSelect} />
                 )}
               </div>
-              <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', margin: '0 0 4px', fontWeight: 500 }}>{stat.label}</p>
-              <p style={{ fontSize: 28, fontWeight: 700, color: '#fff', margin: 0 }}>{stat.value}</p>
             </div>
-          );
-        })}
-      </div>
+
+            <div style={card}>
+              <div style={{ padding: '18px 20px 14px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                <p style={{ fontSize: 15, fontWeight: 600, color: '#fff', margin: 0 }}>Top Pages</p>
+                <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: '3px 0 0' }}>Most visited</p>
+              </div>
+              <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {(data?.top_pages ?? []).length === 0 ? (
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', textAlign: 'center', padding: '20px 0', margin: 0 }}>No page views recorded yet.</p>
+                ) : (data?.top_pages ?? []).map((page, i) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                      <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.2)', fontFamily: 'monospace', width: 16, flexShrink: 0 }}>{i + 1}</span>
+                      <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{page.path}</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, marginLeft: 8 }}>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-accent)' }}>{page.views.toLocaleString()}</span>
+                      <ArrowUpRight style={{ width: 12, height: 12, color: 'rgba(255,255,255,0.15)' }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Visit log */}
+          <div style={card}>
+            <div style={{ padding: '18px 22px 14px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+              <div>
+                <p style={{ fontSize: 15, fontWeight: 600, color: '#fff', margin: 0 }}>Visit Log</p>
+                <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: '3px 0 0' }}>
+                  {visits.length} most recent {filter ? 'matching' : ''} view{visits.length === 1 ? '' : 's'} · last {days} days
+                </p>
+              </div>
+              {filter && (
+                <button
+                  onClick={() => { setFilter(null); setSelectedKey(null); }}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 7, padding: '6px 12px',
+                    borderRadius: 20, fontSize: 12, cursor: 'pointer',
+                    background: 'rgba(212,175,55,0.12)', border: '1px solid rgba(212,175,55,0.3)',
+                    color: 'var(--color-accent)',
+                  }}
+                >
+                  <MapPin style={{ width: 12, height: 12 }} />
+                  {filter.label}
+                  <X style={{ width: 12, height: 12 }} />
+                </button>
+              )}
+            </div>
+
+            {logLoading ? (
+              <div style={{ padding: 40, textAlign: 'center', color: 'rgba(255,255,255,0.4)' }}>
+                <Loader2 style={{ width: 20, height: 20, animation: 'spin 0.8s linear infinite' }} />
+              </div>
+            ) : visits.length === 0 ? (
+              <p style={{ padding: 40, textAlign: 'center', fontSize: 13, color: 'rgba(255,255,255,0.3)', margin: 0 }}>
+                No visits {filter ? 'match this filter' : 'recorded yet'}.
+              </p>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                      <th style={th}>When</th>
+                      <th style={th}>Page</th>
+                      <th style={th}>IP</th>
+                      <th style={th}>Location</th>
+                      <th style={th}>ISP</th>
+                      <th style={th}>Referrer</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visits.map((v) => (
+                      <tr key={v.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                        <td style={{ ...td, color: 'rgba(255,255,255,0.4)' }} title={new Date(v.created_at).toLocaleString()}>
+                          {ago(v.created_at)}
+                        </td>
+                        <td style={{ ...td, color: '#fff' }}>{v.path}</td>
+                        <td style={td}>
+                          {v.ip ? (
+                            <button
+                              onClick={() => filterByIp(v.ip!)}
+                              title="Filter by this IP"
+                              style={{
+                                background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                                fontFamily: 'monospace', fontSize: 12, color: 'var(--color-accent)',
+                              }}
+                            >
+                              {v.ip}
+                            </button>
+                          ) : '—'}
+                        </td>
+                        <td style={td}>{place(v)}</td>
+                        <td style={{ ...td, color: 'rgba(255,255,255,0.45)', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.isp ?? '—'}</td>
+                        <td style={{ ...td, color: 'rgba(255,255,255,0.45)', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.referrer ?? 'direct'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
       )}
 
-      {/* Charts Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 20 }}>
-        {/* Traffic */}
-        <div style={card}>
-          <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div>
-              <p style={{ fontSize: 15, fontWeight: 600, color: '#fff', margin: 0 }}>Traffic Overview</p>
-              <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: '3px 0 0' }}>Visitors over the last 30 days</p>
-            </div>
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', padding: '4px 10px', borderRadius: 20 }}>Last 30 days</span>
-          </div>
-          <div style={{ padding: 24, height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed rgba(255,255,255,0.08)', margin: 20, borderRadius: 12, background: 'rgba(255,255,255,0.01)' }}>
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ width: 44, height: 44, borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
-                <TrendingUp style={{ width: 20, height: 20, color: 'rgba(255,255,255,0.2)' }} />
-              </div>
-              <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.25)', margin: 0 }}>Connect Recharts or Chart.js</p>
-              <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.15)', margin: '4px 0 0' }}>to display live traffic data</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Top Pages */}
-        <div style={card}>
-          <div style={{ padding: '20px 20px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-            <p style={{ fontSize: 15, fontWeight: 600, color: '#fff', margin: 0 }}>Top Pages</p>
-            <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: '3px 0 0' }}>Most visited this month</p>
-          </div>
-          <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {(data?.top_pages ?? []).length === 0 ? (
-              <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', textAlign: 'center', padding: '20px 0', margin: 0 }}>No page views recorded yet.</p>
-            ) : (data?.top_pages ?? []).map((page, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                  <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.2)', fontFamily: 'monospace', width: 16, flexShrink: 0 }}>{i + 1}</span>
-                  <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{page.path}</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, marginLeft: 8 }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-accent)' }}>{page.views.toLocaleString()}</span>
-                  <ArrowUpRight style={{ width: 12, height: 12, color: 'rgba(255,255,255,0.15)' }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );

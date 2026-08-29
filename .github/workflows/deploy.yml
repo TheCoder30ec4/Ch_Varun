@@ -33,6 +33,7 @@ jobs:
         run: npm run build
         env:
           VITE_API_URL: https://ch-varun-1.onrender.com
+          VITE_SNAPSHOT_URL: https://cache-website.varun30ec4.workers.dev/snapshot
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/pages-action@v1

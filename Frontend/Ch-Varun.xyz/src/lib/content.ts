@@ -8,12 +8,35 @@ import { api, type Blog as ApiBlog, type CacheSnapshot, type Experience as ApiEx
 import { blogs as staticBlogs, type Blog as PublicBlog } from '../data/blogs';
 import { experiences as staticExperiences } from '../data/experiences';
 import type { ExperienceItem } from '../components/ui/horizontal-experience';
+import { setVisitorInfo } from './analytics';
+
+// Public reads go through the Cloudflare Worker (Upstash-backed) so visitors
+// never wait on a cold-started backend. It also returns edge-resolved visitor
+// geo, which the browser can't determine on its own. Falls back to the origin
+// API if the Worker is unset or unreachable.
+const SNAPSHOT_URL = (import.meta.env.VITE_SNAPSHOT_URL ?? '').trim();
 
 // One in-flight/resolved fetch shared by every hook on the page — mounting
 // BlogsPage, WorksPage, and SiteLayout together still only hits the API once.
 let snapshotPromise: Promise<CacheSnapshot> | null = null;
+
+async function loadSnapshot(): Promise<CacheSnapshot> {
+  if (SNAPSHOT_URL) {
+    try {
+      const res = await fetch(SNAPSHOT_URL);
+      if (!res.ok) throw new Error(`worker ${res.status}`);
+      const snap = (await res.json()) as CacheSnapshot;
+      setVisitorInfo(snap.visitor);
+      return snap;
+    } catch {
+      // Worker down / misconfigured — fall through to the origin.
+    }
+  }
+  return api.cache.snapshot();
+}
+
 function getSnapshot(): Promise<CacheSnapshot> {
-  if (!snapshotPromise) snapshotPromise = api.cache.snapshot().catch(err => { snapshotPromise = null; throw err; });
+  if (!snapshotPromise) snapshotPromise = loadSnapshot().catch(err => { snapshotPromise = null; throw err; });
   return snapshotPromise;
 }
 

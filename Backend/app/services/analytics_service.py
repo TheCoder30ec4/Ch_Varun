@@ -7,7 +7,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.tables import PageView
-from app.schemas.analytics import AnalyticsSummary, PageViewIn, StatCard, TopPage
+from app.schemas.analytics import (
+    AnalyticsSummary,
+    GeoPoint,
+    PageViewIn,
+    StatCard,
+    TopPage,
+    VisitorLog,
+)
 
 
 def _fmt(n: int) -> str:
@@ -18,7 +25,17 @@ def _fmt(n: int) -> str:
     return str(n)
 
 
-def record_view(db: Session, body: PageViewIn, user_agent: str | None) -> PageView:
+def record_view(
+    db: Session,
+    body: PageViewIn,
+    user_agent: str | None,
+    ip: str | None = None,
+) -> PageView:
+    """Store one page view.
+
+    `ip` comes from the request/proxy headers when available and wins over the
+    client-supplied value, which anyone could forge.
+    """
     pv = PageView(
         path=body.path,
         referrer=body.referrer,
@@ -26,6 +43,11 @@ def record_view(db: Session, body: PageViewIn, user_agent: str | None) -> PageVi
         session_id=body.session_id,
         duration_ms=body.duration_ms,
         user_agent=user_agent,
+        ip=ip or body.ip,
+        city=body.city,
+        region=body.region,
+        timezone=body.timezone,
+        isp=body.isp,
     )
     db.add(pv)
     db.commit()
@@ -42,6 +64,13 @@ def summarize(db: Session, days: int = 30) -> AnalyticsSummary:
     )
     avg_session = db.scalar(select(func.avg(base.c.duration_ms)).select_from(base)) or 0
 
+    unique_ips = (
+        db.scalar(select(func.count(func.distinct(base.c.ip))).select_from(base)) or 0
+    )
+    countries = (
+        db.scalar(select(func.count(func.distinct(base.c.country))).select_from(base)) or 0
+    )
+
     top_rows = db.execute(
         select(base.c.path, func.count().label("views"))
         .group_by(base.c.path)
@@ -50,17 +79,79 @@ def summarize(db: Session, days: int = 30) -> AnalyticsSummary:
     ).all()
     top_pages = [TopPage(path=r.path, views=r.views) for r in top_rows]
 
+    # Map dots: one per city (falling back to country), carrying a sample IP so
+    # clicking a dot can filter the log below it.
+    geo_rows = db.execute(
+        select(
+            base.c.city,
+            base.c.region,
+            base.c.country,
+            func.min(base.c.ip).label("ip"),
+            func.count().label("views"),
+            func.count(func.distinct(base.c.ip)).label("unique_visitors"),
+            func.max(base.c.created_at).label("last_seen"),
+        )
+        .where(base.c.country.isnot(None))
+        .group_by(base.c.city, base.c.region, base.c.country)
+        .order_by(func.count().desc())
+        .limit(200)
+    ).all()
+    geo = [
+        GeoPoint(
+            ip=r.ip,
+            city=r.city,
+            region=r.region,
+            country=r.country,
+            views=r.views,
+            unique_visitors=r.unique_visitors,
+            last_seen=r.last_seen,
+        )
+        for r in geo_rows
+    ]
+
     stats = [
         StatCard(label="Total Views", value=_fmt(total_views)),
-        StatCard(label="Unique Visitors", value=_fmt(unique_visitors)),
+        StatCard(label="Unique Visitors", value=_fmt(unique_ips)),
+        StatCard(label="Countries", value=str(countries)),
         StatCard(label="Avg. Session", value=f"{int(avg_session) // 1000}s"),
-        StatCard(label="Tracked Pages", value=str(len(top_pages))),
     ]
 
     return AnalyticsSummary(
         total_views=total_views,
         unique_visitors=unique_visitors,
+        unique_ips=unique_ips,
+        countries=countries,
         avg_session_ms=int(avg_session),
         top_pages=top_pages,
         stats=stats,
+        geo=geo,
     )
+
+
+def list_visits(
+    db: Session,
+    days: int = 30,
+    ip: str | None = None,
+    country: str | None = None,
+    city: str | None = None,
+    limit: int = 200,
+) -> list[VisitorLog]:
+    """Recent page views, newest first, optionally filtered.
+
+    Backs the dashboard log table — clicking a point on the map filters by its
+    city/country, and a row's IP narrows it to one visitor.
+    """
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    stmt = select(PageView).where(PageView.created_at >= since)
+
+    if ip:
+        stmt = stmt.where(PageView.ip == ip)
+    if country:
+        stmt = stmt.where(PageView.country == country)
+    if city:
+        stmt = stmt.where(PageView.city == city)
+
+    rows = db.scalars(
+        stmt.order_by(PageView.created_at.desc()).limit(min(limit, 1000))
+    ).all()
+    return [VisitorLog.model_validate(r, from_attributes=True) for r in rows]

@@ -4,7 +4,9 @@ import SiteLayout from './components/ui/demo'
 import HomePage from './pages/HomePage'
 import ProtectedRoute from './components/ProtectedRoute'
 import MaintenanceScreen from './components/ui/MaintenanceScreen'
+import CookieBanner from './components/ui/CookieBanner'
 import { useSiteSettings } from './lib/content'
+import { trackPageView } from './lib/analytics'
 
 const LiquidGradient = lazy(() => import('./components/ui/flow-gradient-hero-section'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
@@ -26,6 +28,7 @@ const ManageBlogs = lazy(() => import('./pages/admin/ManageBlogs'))
 const ManageAbout = lazy(() => import('./pages/admin/ManageAbout'))
 const TestimonialsPage = lazy(() => import('./components/ui/testimonial-v2'))
 const AdminSettings = lazy(() => import('./pages/admin/Settings'))
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'))
 
 function MainLayout({ onChatOpen }: { onChatOpen: () => void }) {
   return (
@@ -82,6 +85,12 @@ function App() {
   // Admin area (and login) must stay reachable so maintenance can be turned off.
   const isAdminPath = location.pathname.startsWith('/admin')
 
+  // Record public page views (no-op without consent; admin isn't tracked).
+  useEffect(() => {
+    if (isAdminPath) return
+    trackPageView(location.pathname)
+  }, [location.pathname, isAdminPath])
+
   if (site?.maintenance_mode && !isAdminPath) {
     return <MaintenanceScreen message={site.maintenance_message} />
   }
@@ -99,7 +108,10 @@ function App() {
         <Route path="/blogs" element={
           <Suspense fallback={null}><BlogsListPage /></Suspense>
         } />
-        
+        <Route path="/privacy" element={
+          <Suspense fallback={null}><PrivacyPolicy /></Suspense>
+        } />
+
         {/* Admin Routes */}
         <Route path="/admin/login" element={
           <Suspense fallback={null}><AdminLogin /></Suspense>
@@ -123,6 +135,9 @@ function App() {
           <ChatPopup isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
         </Suspense>
       )}
+
+      {/* Consent gate — analytics stays off until this is accepted. */}
+      {!isAdminPath && <CookieBanner />}
     </>
   )
 }

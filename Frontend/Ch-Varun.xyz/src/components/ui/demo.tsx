@@ -3,6 +3,7 @@ import { Home, User, Briefcase, BookOpen, Mail } from 'lucide-react';
 import { CircleMenu } from './circle-menu';
 import { resolveUrl } from '../../lib/api';
 import { useSiteSettings } from '../../lib/content';
+import { trackPageView } from '../../lib/analytics';
 
 const navItems = [
   { label: 'Home',       id: 'home',    icon: <Home size={16} /> },
@@ -45,6 +46,10 @@ export default function SiteLayout({ children, onChatOpen }: SiteLayoutProps) {
         const rect = page.getBoundingClientRect();
         if (rect.top <= window.innerHeight / 2 && rect.bottom >= window.innerHeight / 2) {
           setActiveIdx(idx);
+          // Sections live on one route, so record each as its own virtual page
+          // view — otherwise every visit would only ever log "/".
+          const id = page.getAttribute('data-page-id');
+          if (id) trackPageView(id === 'home' ? '/' : `/${id}`);
         }
       });
       isNavigatingRef.current = false;
@@ -73,6 +78,8 @@ export default function SiteLayout({ children, onChatOpen }: SiteLayoutProps) {
       }
     };
 
+    // Run once on mount so a visitor who never scrolls is still recorded.
+    handleScroll();
     container.addEventListener('scroll', handleScroll);
     window.addEventListener('keydown', handleKeyDown);
 
