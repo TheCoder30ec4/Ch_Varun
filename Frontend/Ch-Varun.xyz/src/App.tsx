@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import SiteLayout from './components/ui/demo'
 import HomePage from './pages/HomePage'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -98,7 +98,12 @@ function App() {
   return (
     <>
       <Routes>
-        <Route path="/" element={<MainLayout onChatOpen={() => setIsChatOpen(true)} />} />
+        {/* The site is one scrolling page, but each section is also a real
+            route so it can be linked, shared and indexed. SiteLayout scrolls to
+            the matching panel on load. */}
+        {['/', '/about', '/works', '/testimonials', '/contact'].map((path) => (
+          <Route key={path} path={path} element={<MainLayout onChatOpen={() => setIsChatOpen(true)} />} />
+        ))}
         <Route path="/experience/:slug" element={
           <Suspense fallback={null}><ExperienceDetailPage /></Suspense>
         } />
@@ -128,6 +133,10 @@ function App() {
             <Route path="settings" element={<Suspense fallback={null}><AdminSettings /></Suspense>} />
           </Route>
         </Route>
+
+        {/* No match: the SPA rewrite serves index.html for every path, so
+            without this a typo or dead link renders a blank page. */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
       {isChatOpen && (

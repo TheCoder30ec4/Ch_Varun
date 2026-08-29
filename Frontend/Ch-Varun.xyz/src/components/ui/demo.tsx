@@ -1,4 +1,5 @@
 import { useRef, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Home, User, Briefcase, BookOpen, Mail } from 'lucide-react';
 import { CircleMenu } from './circle-menu';
 import { resolveUrl } from '../../lib/api';
@@ -21,6 +22,8 @@ interface SiteLayoutProps {
 export default function SiteLayout({ children, onChatOpen }: SiteLayoutProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [clock, setClock] = useState('');
   const { settings: site } = useSiteSettings();
   const isNavigatingRef = useRef(false);
@@ -89,11 +92,30 @@ export default function SiteLayout({ children, onChatOpen }: SiteLayoutProps) {
     };
   }, [activeIdx]);
 
+  // Sections are panels on "/", but /about, /works etc. are real routes so they
+  // can be linked, shared and indexed. On load, jump to the panel named by the
+  // URL instead of always starting at the top.
+  useEffect(() => {
+    const id = pathname.replace(/^\//, '') || 'home';
+    const container = containerRef.current;
+    if (!container) return;
+    const target = container.querySelector(`[data-page-id="${id}"]`) as HTMLElement | null;
+    if (!target || id === 'home') return;
+    // Wait a frame so layout has settled before measuring.
+    const t = requestAnimationFrame(() => target.scrollIntoView({ behavior: 'auto' }));
+    return () => cancelAnimationFrame(t);
+  }, [pathname]);
+
   const scrollToPage = (idx: number) => {
     if (!containerRef.current) return;
     const pages = containerRef.current.querySelectorAll('[data-page-id]');
     const page = pages[idx] as HTMLElement;
-    if (page) page.scrollIntoView({ behavior: 'smooth' });
+    if (!page) return;
+    page.scrollIntoView({ behavior: 'smooth' });
+    // Keep the URL in step so the section stays shareable and the back button
+    // works. replace: the deep-link effect would otherwise re-scroll us.
+    const id = page.getAttribute('data-page-id');
+    if (id) navigate(id === 'home' ? '/' : `/${id}`, { replace: true });
   };
 
   return (
