@@ -1,11 +1,13 @@
 """Portfolio backend — FastAPI app entrypoint."""
+import asyncio
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.database.core import init_db
+from app.services import cache_service
 from app.controllers import (
     about_controller,
     analytics_controller,
@@ -41,6 +43,27 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Content writes must invalidate the edge cache, or the public site keeps
+# serving the old snapshot until the nightly cron. Done as middleware so every
+# write route is covered — including ones added later.
+_CACHED_PREFIXES = ("/experiences", "/works", "/blogs", "/about", "/settings")
+
+
+@app.middleware("http")
+async def refresh_cache_on_write(request: Request, call_next):
+    response = await call_next(request)
+    if (
+        request.method in ("POST", "PUT", "PATCH", "DELETE")
+        and response.status_code < 400
+        and request.url.path.startswith(_CACHED_PREFIXES)
+        # The refresh endpoint re-pulls the snapshot itself; don't recurse.
+        and not request.url.path.endswith("/sitemap/regenerate")
+    ):
+        # Fire-and-forget: a slow/failed ping must not delay the admin's save.
+        asyncio.get_running_loop().run_in_executor(None, cache_service.refresh)
+    return response
+
 
 app.include_router(auth_controller.router)
 app.include_router(experience_controller.router)

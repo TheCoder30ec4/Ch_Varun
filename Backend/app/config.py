@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     # Optional IndexNow key for instant search-engine notification.
     indexnow_key: str = ""
 
+    # Cloudflare cache Worker. Content writes ping this so the public site
+    # updates immediately instead of waiting for the nightly cron.
+    cache_worker_url: str = ""
+    cache_refresh_secret: str = ""
+
     # Supabase Storage (image uploads — logos, work/blog images, about photo).
     supabase_url: str = ""
     supabase_service_key: str = ""
