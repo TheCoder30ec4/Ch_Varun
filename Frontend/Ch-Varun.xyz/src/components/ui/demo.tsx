@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Home, User, Briefcase, BookOpen, Mail } from 'lucide-react';
 import { CircleMenu } from './circle-menu';
 import { resolveUrl } from '../../lib/api';
-import { useSiteSettings } from '../../lib/content';
+import { useSiteSettings, useTaglines } from '../../lib/content';
 import { trackPageView } from '../../lib/analytics';
 
 const navItems = [
@@ -14,6 +14,19 @@ const navItems = [
   { label: 'Contact Me', id: 'contact', icon: <Mail size={16} /> },
 ];
 
+// Fallback invitations, used until the Worker's AI-written ones arrive (or if
+// generation fails). Deliberately vague about volume — the live copy is
+// generated from the actual content so it can't claim projects that aren't
+// there. Keyed by data-page-id so panels outside navItems are covered too.
+const FALLBACK_PROMPTS: Record<string, string> = {
+  home: "Hey! I'm Varun's AI — ask me anything about his work.",
+  about: "That's Varun's background. Want the short version, or the detail?",
+  works: 'Ask me what he has been building lately.',
+  testimonials: 'Curious what he is like to work with? Ask away.',
+  blogs: 'Ask me what he has been writing about.',
+  contact: 'I can pass a message straight to Varun — just tell me who you are.',
+};
+
 interface SiteLayoutProps {
   children: React.ReactNode;
   onChatOpen?: () => void;
@@ -22,10 +35,25 @@ interface SiteLayoutProps {
 export default function SiteLayout({ children, onChatOpen }: SiteLayoutProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
+  const [activeSection, setActiveSection] = useState('home');
   const { pathname } = useLocation();
+  // Assistant nudge: a wiggle plus a one-line invitation, shown a few seconds
+  // in. Dismissed for the session once the visitor engages, so it invites
+  // rather than nags.
+  const [showBubble, setShowBubble] = useState(false);
+  const [nudge, setNudge] = useState(false);
+  const [nudgeDone, setNudgeDone] = useState(() => {
+    try {
+      return sessionStorage.getItem('chat_nudge_seen') === '1';
+    } catch {
+      return false; // private mode / storage blocked
+    }
+  });
+
   const navigate = useNavigate();
   const [clock, setClock] = useState('');
   const { settings: site } = useSiteSettings();
+  const taglines = useTaglines();
   const isNavigatingRef = useRef(false);
 
   // Live clock
@@ -52,7 +80,10 @@ export default function SiteLayout({ children, onChatOpen }: SiteLayoutProps) {
           // Sections live on one route, so record each as its own virtual page
           // view — otherwise every visit would only ever log "/".
           const id = page.getAttribute('data-page-id');
-          if (id) trackPageView(id === 'home' ? '/' : `/${id}`);
+          if (id) {
+            setActiveSection(id);
+            trackPageView(id === 'home' ? '/' : `/${id}`);
+          }
         }
       });
       isNavigatingRef.current = false;
@@ -105,6 +136,38 @@ export default function SiteLayout({ children, onChatOpen }: SiteLayoutProps) {
     const t = requestAnimationFrame(() => target.scrollIntoView({ behavior: 'auto' }));
     return () => cancelAnimationFrame(t);
   }, [pathname]);
+
+  // Offer a line about whatever section the visitor is reading. Re-runs on
+  // each section change so the message stays relevant, but goes quiet for good
+  // once they engage or dismiss it.
+  useEffect(() => {
+    if (nudgeDone) return;
+    // Longer pause on first load — let them look before interrupting.
+    const delay = activeSection === 'home' ? 6000 : 2500;
+    const wiggleAt = setTimeout(() => setNudge(true), delay);
+    const bubbleAt = setTimeout(() => setShowBubble(true), delay + 400);
+    // Retract on its own; the wiggle keeps cycling quietly.
+    const hideAt = setTimeout(() => setShowBubble(false), delay + 9000);
+    return () => {
+      clearTimeout(wiggleAt);
+      clearTimeout(bubbleAt);
+      clearTimeout(hideAt);
+    };
+  }, [nudgeDone, activeSection]);
+
+  const dismissNudge = () => {
+    setShowBubble(false);
+    setNudge(false);
+    setNudgeDone(true);
+    try {
+      sessionStorage.setItem('chat_nudge_seen', '1');
+    } catch { /* storage blocked — it just re-nudges next load */ }
+  };
+
+  const openChat = () => {
+    dismissNudge();
+    onChatOpen?.();
+  };
 
   const scrollToPage = (idx: number) => {
     if (!containerRef.current) return;
@@ -172,11 +235,25 @@ export default function SiteLayout({ children, onChatOpen }: SiteLayoutProps) {
         />
       </div>
 
+      {/* Nudge bubble — invites the visitor to try the assistant. */}
+      {showBubble && !nudgeDone && (
+        <div key={activeSection} className="chat-bubble" role="status" onClick={openChat}>
+          {taglines?.[activeSection] ?? FALLBACK_PROMPTS[activeSection] ?? FALLBACK_PROMPTS.home}
+          <button
+            className="chat-bubble-dismiss"
+            aria-label="Dismiss"
+            onClick={(e) => { e.stopPropagation(); dismissNudge(); }}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       {/* Floating chat button — always visible, opens popup */}
       <button
-        className="chat-fab"
+        className={`chat-fab${nudge && !nudgeDone ? ' nudge' : ''}`}
         aria-label="Chat with Varun's assistant"
-        onClick={onChatOpen}
+        onClick={openChat}
       >
         <div className="pulse-ring" />
         <svg viewBox="0 0 24 24" fill="currentColor">

@@ -926,6 +926,78 @@ body,
   height: 26px;
 }
 
+/* Periodic nudge so visitors notice the assistant. Runs on a long cycle so
+   it reads as an invitation, not a demand — and stops once they interact. */
+@keyframes chat-fab-wiggle {
+  0%, 82%, 100% { transform: rotate(0) scale(1); }
+  84% { transform: rotate(-12deg) scale(1.08); }
+  87% { transform: rotate(10deg) scale(1.08); }
+  90% { transform: rotate(-8deg) scale(1.06); }
+  93% { transform: rotate(6deg) scale(1.04); }
+  96% { transform: rotate(-3deg) scale(1.02); }
+}
+
+.chat-fab.nudge {
+  animation: chat-fab-wiggle 9s ease-in-out infinite;
+}
+
+/* Hover must win over the wiggle, or the button jitters under the cursor. */
+.chat-fab.nudge:hover {
+  animation: none;
+}
+
+.chat-bubble {
+  position: fixed;
+  right: calc(var(--space-6) + 74px);
+  bottom: calc(var(--space-6) + 14px);
+  z-index: 60;
+  max-width: 210px;
+  padding: 10px 14px;
+  border-radius: 14px 14px 2px 14px;
+  background: var(--color-accent);
+  color: #1a1a1a;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px rgba(212, 175, 55, 0.3), 0 2px 6px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  border: none;
+  text-align: left;
+  animation: chat-bubble-in 0.4s var(--ease-transform) both;
+}
+
+@keyframes chat-bubble-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.94); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.chat-bubble .chat-bubble-dismiss {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: #1a1a1a;
+  color: var(--color-accent);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-fab.nudge { animation: none; }
+  .chat-bubble { animation: none; }
+}
+
+@media (max-width: 768px) {
+  .chat-bubble { max-width: 160px; font-size: var(--text-xs); }
+}
+
 .chat-fab.hidden {
   opacity: 0;
   pointer-events: none;

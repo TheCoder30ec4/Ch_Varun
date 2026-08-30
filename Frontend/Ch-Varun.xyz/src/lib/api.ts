@@ -175,6 +175,9 @@ export interface PageViewPayload extends Partial<VisitorInfo> {
   duration_ms?: number;
 }
 
+/** One-line chat invitations per section, generated from live content. */
+export type SectionTaglines = Record<string, string>;
+
 export interface CacheSnapshot {
   /** Present only when the snapshot is served via the Worker. */
   visitor?: VisitorInfo;
@@ -183,6 +186,8 @@ export interface CacheSnapshot {
   blogs: Blog[];
   about: About;
   settings: SiteSettings;
+  /** Absent until the Worker has generated them; callers fall back locally. */
+  taglines?: SectionTaglines;
 }
 
 export interface SitemapResult {

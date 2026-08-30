@@ -9,7 +9,7 @@
 // `.length` would make deleting the last item impossible to reflect, silently
 // resurrecting placeholder content on the live site.
 import { useEffect, useState } from 'react';
-import { api, type Blog as ApiBlog, type CacheSnapshot, type Experience as ApiExperience, type SiteSettings, type Work as ApiWork } from './api';
+import { api, type Blog as ApiBlog, type CacheSnapshot, type Experience as ApiExperience, type SectionTaglines, type SiteSettings, type Work as ApiWork } from './api';
 import { blogs as staticBlogs, type Blog as PublicBlog } from '../data/blogs';
 import { experiences as staticExperiences } from '../data/experiences';
 import type { ExperienceItem } from '../components/ui/horizontal-experience';
@@ -281,4 +281,18 @@ export function useSiteSettings() {
     return () => { alive = false; };
   }, []);
   return { settings, loading };
+}
+
+/** AI-written section invitations for the chat nudge, regenerated with the
+ *  snapshot so they never describe content that no longer exists. */
+export function useTaglines() {
+  const [taglines, setTaglines] = useState<SectionTaglines | null>(null);
+  useEffect(() => {
+    let alive = true;
+    getSnapshot()
+      .then((snap) => { if (alive && snap.taglines) setTaglines(snap.taglines); })
+      .catch(() => { /* caller falls back to its static copy */ });
+    return () => { alive = false; };
+  }, []);
+  return taglines;
 }
