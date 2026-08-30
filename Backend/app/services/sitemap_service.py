@@ -23,6 +23,7 @@ from app.models.tables import Blog, Experience, Work
 STATIC_PAGES = [
     ("/", "1.0", "weekly"),
     ("/about", "0.9", "monthly"),
+    ("/experience", "0.9", "monthly"),
     ("/works", "0.9", "weekly"),
     ("/blogs", "0.9", "weekly"),
     ("/contact", "0.7", "monthly"),

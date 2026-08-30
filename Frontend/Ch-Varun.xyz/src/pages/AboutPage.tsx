@@ -4,7 +4,6 @@ import remarkGfm from 'remark-gfm';
 import RabbitPet, { type RabbitTarget } from '../components/ui/rabbit-pet';
 import { GitHubCalendar } from 'react-github-calendar';
 const isMobile = () => typeof window !== 'undefined' && window.innerWidth < 768;
-import { ImpactExperience } from '../components/ui/impact-experience';
 import { useAboutSnapshot } from '../lib/content';
 import heroAsset from '../assets/Hero-Assest.webp';
 
@@ -49,8 +48,7 @@ export default function AboutPage() {
   const metaRef = useRef<HTMLDivElement>(null);
   const portraitRef = useRef<HTMLImageElement>(null);
   const githubCalendarRef = useRef<HTMLDivElement>(null);
-  const experienceSectionRef = useRef<HTMLDivElement>(null);
-  const { about, experiences, settings } = useAboutSnapshot();
+  const { about, settings } = useAboutSnapshot();
   const location = settings?.location?.trim() || '';
 
   // Rabbit's tour. Order is just the seed list — the rabbit picks the next
@@ -61,7 +59,6 @@ export default function AboutPage() {
       { kind: 'element', ref: metaRef },
       { kind: 'element', ref: portraitRef },
       { kind: 'element' as const, ref: githubCalendarRef },
-      { kind: 'element' as const, ref: experienceSectionRef },
     ],
     [],
   );
@@ -137,11 +134,6 @@ export default function AboutPage() {
             }}
           />
         </div>
-      </div>
-
-      {/* Experience */}
-      <div ref={experienceSectionRef} style={{ gridColumn: '1 / -1', marginTop: 'var(--space-12)' }}>
-        <ImpactExperience experiences={experiences} />
       </div>
 
       {/* Pretext-driven rabbit hopping through text + elements. The rabbit

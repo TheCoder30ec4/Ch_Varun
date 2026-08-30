@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 // The chat Worker holds the API key, so the browser never sees it. Separate
 // from the snapshot Worker so the assistant can be deployed independently.
@@ -104,7 +106,24 @@ export default function ChatPopup({
         <div className="chat-popup-messages">
           {messages.map((msg, i) => (
             <div key={i} className={`bubble ${msg.role}`}>
-              {msg.text}
+              {msg.role === 'bot' ? (
+                // Only the assistant's text is markdown. User input stays
+                // literal so typing **hi** shows as typed.
+                <ReactMarkdown
+                  remarkPlugins={[remarkGfm]}
+                  components={{
+                    a: ({ href, children }) => (
+                      <a href={href} target="_blank" rel="noopener noreferrer">
+                        {children}
+                      </a>
+                    ),
+                  }}
+                >
+                  {msg.text}
+                </ReactMarkdown>
+              ) : (
+                msg.text
+              )}
             </div>
           ))}
           {isTyping && (

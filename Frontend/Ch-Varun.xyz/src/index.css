@@ -1906,6 +1906,53 @@ body,
   border-bottom-left-radius: 4px;
 }
 
+/* Markdown inside chat bubbles. react-markdown emits block elements, whose
+   default margins would break the tight bubble layout — collapse them and keep
+   only the spacing between stacked blocks. */
+.bubble.bot > :first-child { margin-top: 0; }
+.bubble.bot > :last-child { margin-bottom: 0; }
+
+.bubble.bot p {
+  margin: 0 0 var(--space-2);
+}
+
+.bubble.bot ul,
+.bubble.bot ol {
+  margin: 0 0 var(--space-2);
+  padding-left: 1.15rem;
+}
+
+.bubble.bot ul { list-style: disc; }
+.bubble.bot ol { list-style: decimal; }
+
+.bubble.bot li { margin: 2px 0; }
+
+.bubble.bot strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.bubble.bot a {
+  color: var(--color-accent);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+  /* Long URLs must not push the bubble past its max-width. */
+  overflow-wrap: anywhere;
+}
+
+.bubble.bot a:hover {
+  border-bottom-color: var(--color-accent);
+}
+
+.bubble.bot code {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.88em;
+  background: var(--color-surface-8);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  color: #e7c66b;
+}
+
 .bubble.bot .typing {
   display: inline-flex;
   gap: 4px;

@@ -12,6 +12,7 @@ const LiquidGradient = lazy(() => import('./components/ui/flow-gradient-hero-sec
 const AboutPage = lazy(() => import('./pages/AboutPage'))
 const BlogsPage = lazy(() => import('./pages/BlogsPage'))
 const WorksPage = lazy(() => import('./pages/WorksPage'))
+const ExperiencePage = lazy(() => import('./pages/ExperiencePage'))
 const ContactPage = lazy(() => import('./pages/ContactPage'))
 const ChatPopup = lazy(() => import('./components/ui/ChatPopup'))
 const ExperienceDetailPage = lazy(() => import('./pages/ExperienceDetailPage'))
@@ -26,7 +27,6 @@ const ManageWorks = lazy(() => import('./pages/admin/ManageWorks'))
 const ManageExperience = lazy(() => import('./pages/admin/ManageExperience'))
 const ManageBlogs = lazy(() => import('./pages/admin/ManageBlogs'))
 const ManageAbout = lazy(() => import('./pages/admin/ManageAbout'))
-const TestimonialsPage = lazy(() => import('./components/ui/testimonial-v2'))
 const AdminSettings = lazy(() => import('./pages/admin/Settings'))
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'))
 
@@ -40,11 +40,11 @@ function MainLayout({ onChatOpen }: { onChatOpen: () => void }) {
           <section className="page-panel" data-page-id="about">
             <Suspense fallback={null}><AboutPage /></Suspense>
           </section>
+          <section className="page-panel" data-page-id="experience">
+            <Suspense fallback={null}><ExperiencePage /></Suspense>
+          </section>
           <section className="page-panel" data-page-id="works">
             <Suspense fallback={null}><WorksPage /></Suspense>
-          </section>
-          <section className="page-panel" data-page-id="testimonials">
-            <Suspense fallback={null}><TestimonialsPage /></Suspense>
           </section>
           <section className="page-panel" data-page-id="blogs">
             <Suspense fallback={null}><BlogsPage /></Suspense>
@@ -101,7 +101,7 @@ function App() {
         {/* The site is one scrolling page, but each section is also a real
             route so it can be linked, shared and indexed. SiteLayout scrolls to
             the matching panel on load. */}
-        {['/', '/about', '/works', '/testimonials', '/contact'].map((path) => (
+        {['/', '/about', '/experience', '/works', '/contact'].map((path) => (
           <Route key={path} path={path} element={<MainLayout onChatOpen={() => setIsChatOpen(true)} />} />
         ))}
         <Route path="/experience/:slug" element={

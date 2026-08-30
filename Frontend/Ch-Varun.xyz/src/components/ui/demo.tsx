@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Home, User, Briefcase, BookOpen, Mail } from 'lucide-react';
+import { Home, User, Briefcase, Code2, BookOpen, Mail } from 'lucide-react';
 import { CircleMenu } from './circle-menu';
 import { resolveUrl } from '../../lib/api';
 import { useSiteSettings, useTaglines } from '../../lib/content';
@@ -9,7 +9,8 @@ import { trackPageView } from '../../lib/analytics';
 const navItems = [
   { label: 'Home',       id: 'home',    icon: <Home size={16} /> },
   { label: 'About Me',   id: 'about',   icon: <User size={16} /> },
-  { label: 'Experience', id: 'works',   icon: <Briefcase size={16} /> },
+  { label: 'Experience', id: 'experience', icon: <Briefcase size={16} /> },
+  { label: 'Projects',   id: 'works',   icon: <Code2 size={16} /> },
   { label: 'Blogs',      id: 'blogs',   icon: <BookOpen size={16} /> },
   { label: 'Contact Me', id: 'contact', icon: <Mail size={16} /> },
 ];
@@ -21,8 +22,8 @@ const navItems = [
 const FALLBACK_PROMPTS: Record<string, string> = {
   home: "Hey! I'm Varun's AI — ask me anything about his work.",
   about: "That's Varun's background. Want the short version, or the detail?",
+  experience: 'Ask me what he actually did in any of these roles.',
   works: 'Ask me what he has been building lately.',
-  testimonials: 'Curious what he is like to work with? Ask away.',
   blogs: 'Ask me what he has been writing about.',
   contact: 'I can pass a message straight to Varun — just tell me who you are.',
 };
