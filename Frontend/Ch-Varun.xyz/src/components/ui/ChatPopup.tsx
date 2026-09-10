@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { sessionId } from '../../lib/analytics';
 
 // The chat Worker holds the API key, so the browser never sees it. Separate
 // from the snapshot Worker so the assistant can be deployed independently.
@@ -54,6 +55,7 @@ export default function ChatPopup({
         // Send recent turns so follow-up questions keep their context. The
         // greeting is UI-only, so it is not part of the model's history.
         body: JSON.stringify({
+          session_id: sessionId(),
           messages: next.slice(1).map((m) => ({
             role: m.role === 'bot' ? 'assistant' : 'user',
             content: m.text,

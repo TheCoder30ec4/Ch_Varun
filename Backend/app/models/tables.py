@@ -116,6 +116,26 @@ class SiteSettings(TimestampMixin, Base):
     resume_filename: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
 
+class ChatMessage(Base):
+    """One turn of an AI-assistant conversation, for the admin transcript view.
+
+    Keyed by `ip` so a visitor's chat can be lined up with their page views in
+    the dashboard. `session_id` groups turns into a single conversation.
+    """
+
+    __tablename__ = "chat_messages"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    session_id: Mapped[str | None] = mapped_column(String(80), index=True, nullable=True)
+    role: Mapped[str] = mapped_column(String(16))  # "user" | "assistant"
+    content: Mapped[str] = mapped_column(Text)
+    # Same visitor fields as PageView so the two can be joined on IP.
+    ip: Mapped[str | None] = mapped_column(String(45), index=True, nullable=True)
+    country: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+
+
 class PageView(Base):
     """Raw analytics event — one row per page view."""
 

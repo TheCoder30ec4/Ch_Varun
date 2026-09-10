@@ -75,3 +75,29 @@ class AnalyticsSummary(BaseModel):
     top_pages: list[TopPage]
     stats: list[StatCard]
     geo: list[GeoPoint]
+
+
+class ChatTurnIn(BaseModel):
+    role: str
+    content: str
+
+
+class ChatLogIn(BaseModel):
+    """One exchange posted by the chat Worker after it replies."""
+
+    session_id: str | None = None
+    messages: list[ChatTurnIn]
+    ip: str | None = None
+    country: str | None = None
+    city: str | None = None
+
+
+class ChatMessageOut(BaseModel):
+    id: uuid.UUID
+    session_id: str | None = None
+    role: str
+    content: str
+    ip: str | None = None
+    country: str | None = None
+    city: str | None = None
+    created_at: datetime

@@ -1,11 +1,18 @@
 """Analytics endpoints: public page-view ingest + admin dashboard summary."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.config import settings as cfg
 from app.database.core import get_db
-from app.schemas.analytics import AnalyticsSummary, PageViewIn, VisitorLog
+from app.schemas.analytics import (
+    AnalyticsSummary,
+    ChatLogIn,
+    ChatMessageOut,
+    PageViewIn,
+    VisitorLog,
+)
 from app.services import analytics_service
 from app.services.auth_service import require_admin
 
@@ -70,3 +77,31 @@ def visits(
     Admin-only: these rows contain visitor IP addresses.
     """
     return analytics_service.list_visits(db, days, ip, country, city, limit)
+
+
+@router.post("/chat", status_code=status.HTTP_202_ACCEPTED)
+def log_chat(body: ChatLogIn, request: Request, db: Session = Depends(get_db)) -> dict:
+    """Record a chat exchange, posted by the Cloudflare chat Worker.
+
+    Shares the cache refresh secret rather than being open: without it anyone
+    could forge transcripts into the admin view.
+    """
+    token = (request.headers.get("authorization") or "").removeprefix("Bearer ").strip()
+    if not cfg.cache_refresh_secret or token != cfg.cache_refresh_secret:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "unauthorized")
+
+    saved = analytics_service.record_chat(db, body, _client_ip(request))
+    return {"ok": True, "saved": saved}
+
+
+@router.get("/chats", response_model=list[ChatMessageOut])
+def chats(
+    days: int = 30,
+    ip: str | None = None,
+    session_id: str | None = None,
+    limit: int = 200,
+    db: Session = Depends(get_db),
+    _: str = Depends(require_admin),
+) -> list[ChatMessageOut]:
+    """Chat transcripts for the dashboard, filterable by IP or session."""
+    return analytics_service.list_chats(db, days, ip, session_id, limit)

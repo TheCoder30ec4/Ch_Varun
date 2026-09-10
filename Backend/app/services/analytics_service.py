@@ -6,9 +6,11 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models.tables import PageView
+from app.models.tables import ChatMessage, PageView
 from app.schemas.analytics import (
     AnalyticsSummary,
+    ChatLogIn,
+    ChatMessageOut,
     GeoPoint,
     PageViewIn,
     StatCard,
@@ -155,3 +157,50 @@ def list_visits(
         stmt.order_by(PageView.created_at.desc()).limit(min(limit, 1000))
     ).all()
     return [VisitorLog.model_validate(r, from_attributes=True) for r in rows]
+
+
+def record_chat(db: Session, body: ChatLogIn, ip: str | None = None) -> int:
+    """Store one chat exchange. Returns how many turns were saved.
+
+    Called by the chat Worker after it answers, so the admin can read the
+    conversation alongside that visitor's page views.
+    """
+    rows = [
+        ChatMessage(
+            session_id=body.session_id,
+            role="assistant" if t.role == "assistant" else "user",
+            content=t.content[:8000],
+            ip=ip or body.ip,
+            country=body.country,
+            city=body.city,
+        )
+        for t in body.messages
+        if t.content and t.content.strip()
+    ]
+    if not rows:
+        return 0
+    db.add_all(rows)
+    db.commit()
+    return len(rows)
+
+
+def list_chats(
+    db: Session,
+    days: int = 30,
+    ip: str | None = None,
+    session_id: str | None = None,
+    limit: int = 200,
+) -> list[ChatMessageOut]:
+    """Chat turns, newest first, optionally filtered to one visitor."""
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    stmt = select(ChatMessage).where(ChatMessage.created_at >= since)
+
+    if ip:
+        stmt = stmt.where(ChatMessage.ip == ip)
+    if session_id:
+        stmt = stmt.where(ChatMessage.session_id == session_id)
+
+    rows = db.scalars(
+        stmt.order_by(ChatMessage.created_at.desc()).limit(min(limit, 1000))
+    ).all()
+    return [ChatMessageOut.model_validate(r, from_attributes=True) for r in rows]

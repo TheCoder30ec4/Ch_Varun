@@ -34,7 +34,7 @@ function clearAnalyticsStorage() {
 }
 
 /** Per-tab id so repeat views can be grouped into a visit. */
-function sessionId(): string {
+export function sessionId(): string {
   try {
     let id = sessionStorage.getItem(SESSION_KEY);
     if (!id) {

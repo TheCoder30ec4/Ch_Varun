@@ -200,6 +200,40 @@ async function sendEmail(env, ip, { name, email, message }) {
   }
 }
 
+/* ── Transcript logging ─────────────────────────────────────────────── */
+
+/**
+ * Post the exchange to the backend so it shows in the admin dashboard next to
+ * that visitor's page views. Fire-and-forget: logging must never delay or fail
+ * a reply.
+ */
+async function logExchange(env, request, sessionId, userText, replyText) {
+  if (!env.LOG_SECRET) return;
+  try {
+    await fetch(`${originOf(env)}/analytics/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${env.LOG_SECRET}`,
+        'User-Agent': 'ch-varun-chat-worker',
+      },
+      body: JSON.stringify({
+        session_id: sessionId ?? null,
+        ip: request.headers.get('CF-Connecting-IP') ?? null,
+        country: request.cf?.country ?? null,
+        city: request.cf?.city ?? null,
+        messages: [
+          { role: 'user', content: userText },
+          { role: 'assistant', content: replyText },
+        ],
+      }),
+      signal: AbortSignal.timeout(ORIGIN_TIMEOUT_MS),
+    });
+  } catch (err) {
+    console.error('chat log failed:', err.message);
+  }
+}
+
 /* ── Chat ───────────────────────────────────────────────────────────── */
 
 async function callGroq(env, messages) {
@@ -229,7 +263,7 @@ async function callGroq(env, messages) {
   return res.json();
 }
 
-async function handleChat(request, env) {
+async function handleChat(request, env, ctx) {
   if (!env.GROQ_API_KEY) return json({ error: 'chat is not configured' }, 503);
 
   const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
@@ -292,6 +326,11 @@ async function handleChat(request, env) {
 
     const reply = choice?.message?.content?.trim();
     if (!reply) return json({ error: 'The assistant returned an empty reply.' }, 502);
+
+    // Record the exchange for the admin dashboard, without blocking the reply.
+    const lastUser = [...turns].reverse().find((m) => m.role === 'user')?.content ?? '';
+    ctx?.waitUntil(logExchange(env, request, body.session_id, lastUser, reply));
+
     return json({ reply, emailed });
   } catch (err) {
     console.error('chat failed', err.status ?? '', err.detail ?? err.message);
@@ -303,7 +342,7 @@ async function handleChat(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
 
     if (request.method === 'OPTIONS') {
@@ -311,7 +350,7 @@ export default {
     }
 
     if (pathname === '/chat' && request.method === 'POST') {
-      return handleChat(request, env);
+      return handleChat(request, env, ctx);
     }
 
     if (pathname === '/health') {

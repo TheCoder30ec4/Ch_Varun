@@ -233,6 +233,17 @@ export interface VisitorLog {
   created_at: string;
 }
 
+export interface ChatMessageLog {
+  id: string;
+  session_id: string | null;
+  role: 'user' | 'assistant';
+  content: string;
+  ip: string | null;
+  country: string | null;
+  city: string | null;
+  created_at: string;
+}
+
 export interface AnalyticsSummary {
   total_views: number;
   unique_visitors: number;
@@ -353,6 +364,12 @@ export const api = {
     summary: (days = 30) =>
       request<AnalyticsSummary>('GET', `/analytics/summary?days=${days}`, undefined, { auth: true }),
     collect: (view: PageViewPayload) => request<void>('POST', '/analytics/collect', view),
+    chats: (filter: { days?: number; ip?: string; session_id?: string; limit?: number } = {}) => {
+      const qs = new URLSearchParams(
+        Object.entries(filter).flatMap(([k, v]) => (v == null || v === '' ? [] : [[k, String(v)]])),
+      ).toString();
+      return request<ChatMessageLog[]>('GET', `/analytics/chats${qs ? `?${qs}` : ''}`, undefined, { auth: true });
+    },
     visits: (filter: VisitFilter = {}) => {
       const qs = new URLSearchParams(
         Object.entries(filter).flatMap(([k, v]) => (v == null || v === '' ? [] : [[k, String(v)]])),

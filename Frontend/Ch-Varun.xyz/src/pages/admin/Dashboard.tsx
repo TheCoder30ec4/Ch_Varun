@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Users, Eye, Globe2, Clock, ArrowUpRight, Loader2, X, MapPin, RefreshCw,
+  Users, Eye, Globe2, Clock, ArrowUpRight, Loader2, X, MapPin, RefreshCw, MessageSquare,
 } from 'lucide-react';
-import { api, type AnalyticsSummary, type VisitorLog } from '../../lib/api';
+import { api, type AnalyticsSummary, type ChatMessageLog, type VisitorLog } from '../../lib/api';
 import { errMessage } from '../../lib/adminHelpers';
 import WorldMap, { labelFor, type MapPoint } from '../../components/admin/WorldMap';
 
@@ -42,6 +42,7 @@ const ago = (iso: string) => {
 export default function Dashboard() {
   const [data, setData] = useState<AnalyticsSummary | null>(null);
   const [visits, setVisits] = useState<VisitorLog[]>([]);
+  const [chats, setChats] = useState<ChatMessageLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [logLoading, setLogLoading] = useState(false);
   const [error, setError] = useState('');
@@ -72,8 +73,17 @@ export default function Dashboard() {
     finally { setLogLoading(false); }
   }, [days, filter]);
 
+  // Transcripts follow the same filter as the visit log, so clicking an IP
+  // shows both what that visitor read and what they asked the assistant.
+  const loadChats = useCallback(async () => {
+    try {
+      setChats(await api.analytics.chats({ days, ip: filter?.ip, limit: 200 }));
+    } catch { /* chat logging is optional — never break the dashboard */ }
+  }, [days, filter]);
+
   useEffect(() => { loadSummary(); }, [loadSummary]);
   useEffect(() => { loadVisits(); }, [loadVisits]);
+  useEffect(() => { loadChats(); }, [loadChats]);
 
   const points: MapPoint[] = useMemo(
     () => (data?.geo ?? []).map((g, i) => ({ ...g, key: `${g.country}-${g.city ?? i}` })),
@@ -209,6 +219,61 @@ export default function Dashboard() {
                 ))}
               </div>
             </div>
+          </div>
+
+          {/* Chat transcripts */}
+          <div style={card}>
+            <div style={{ padding: '18px 22px 14px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <MessageSquare style={{ width: 16, height: 16, color: 'var(--color-accent)' }} />
+              <div>
+                <p style={{ fontSize: 15, fontWeight: 600, color: '#fff', margin: 0 }}>Assistant Conversations</p>
+                <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: '3px 0 0' }}>
+                  {filter?.ip ? `What ${filter.ip} asked` : 'What visitors asked the AI assistant'} · last {days} days
+                </p>
+              </div>
+            </div>
+
+            {chats.length === 0 ? (
+              <p style={{ padding: 32, textAlign: 'center', fontSize: 13, color: 'rgba(255,255,255,0.3)', margin: 0 }}>
+                {filter?.ip ? 'This visitor has not used the assistant.' : 'No conversations yet.'}
+              </p>
+            ) : (
+              <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 460, overflowY: 'auto' }}>
+                {/* Oldest first so an exchange reads top-to-bottom. */}
+                {[...chats].reverse().map((m) => (
+                  <div
+                    key={m.id}
+                    style={{
+                      alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
+                      maxWidth: '78%',
+                      padding: '9px 13px',
+                      borderRadius: 12,
+                      background: m.role === 'user' ? 'rgba(212,175,55,0.12)' : 'rgba(255,255,255,0.04)',
+                      border: '1px solid ' + (m.role === 'user' ? 'rgba(212,175,55,0.25)' : 'rgba(255,255,255,0.07)'),
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                      <span style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', color: m.role === 'user' ? 'var(--color-accent)' : 'rgba(255,255,255,0.35)' }}>
+                        {m.role === 'user' ? 'Visitor' : 'Assistant'}
+                      </span>
+                      {!filter?.ip && m.ip && (
+                        <button
+                          onClick={() => filterByIp(m.ip!)}
+                          title="Filter by this IP"
+                          style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'monospace', fontSize: 10, color: 'rgba(255,255,255,0.3)' }}
+                        >
+                          {m.ip}
+                        </button>
+                      )}
+                      <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.25)' }}>{ago(m.created_at)}</span>
+                    </div>
+                    <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', margin: 0, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+                      {m.content}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Visit log */}
