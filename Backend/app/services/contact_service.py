@@ -25,7 +25,7 @@ def _header_text(value: str) -> str:
     return " ".join(value.splitlines()).strip()
 
 
-def _require_email_config() -> tuple[str, str]:
+def require_email_config() -> tuple[str, str]:
     sender = _sender()
     recipient = _recipient()
     if not settings.smtp_host or not sender:
@@ -98,6 +98,6 @@ def _thank_you_email(body: ContactRequest, sender: str) -> EmailMessage:
 
 
 def send_contact_emails(body: ContactRequest) -> None:
-    sender, recipient = _require_email_config()
+    sender, recipient = require_email_config()
     _deliver(_admin_email(body, sender, recipient))
     _deliver(_thank_you_email(body, sender))

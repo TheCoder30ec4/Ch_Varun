@@ -1,4 +1,5 @@
 import PongText from '../components/ui/pong-text';
+import { resolveUrl } from '../lib/api';
 import { useSiteSettings } from '../lib/content';
 
 export default function HomePage() {
@@ -6,6 +7,7 @@ export default function HomePage() {
   const name = settings?.display_name?.trim() || 'Ch Varun';
   const tagline = settings?.tagline?.trim() || '';
   const location = settings?.location?.trim() || '';
+  const resumeUrl = resolveUrl(settings?.resume_url);
 
   return (
     <section className="home">
@@ -41,7 +43,9 @@ export default function HomePage() {
         <a href="mailto:varun30ec4@gmail.com" title="Email" aria-label="Email">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
         </a>
-        <a href="#" title="Resume" aria-label="Resume" style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.1em' }}>CV</a>
+        {resumeUrl && (
+          <a href={resumeUrl} title="Resume" aria-label="Download resume" target="_blank" rel="noreferrer" style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.1em' }}>CV</a>
+        )}
       </nav>
 
       {/* Scroll cue */}

@@ -250,6 +250,7 @@ export interface AnalyticsSummary {
   unique_ips: number;
   countries: number;
   avg_session_ms: number;
+  resume_downloads: number;
   top_pages: { path: string; views: number }[];
   stats: { label: string; value: string; change?: string | null; trend?: string | null }[];
   geo: GeoPoint[];

@@ -9,7 +9,7 @@ from __future__ import annotations
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, status
 from fastapi import Response
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.config import settings as cfg
 from app.database.core import get_db
 from app.schemas.settings import SettingsOut, SettingsUpdate
-from app.services import llms_service, settings_service, sitemap_service
+from app.services import analytics_service, llms_service, settings_service, sitemap_service
 from app.services.auth_service import require_admin_with_totp
 
 router = APIRouter(prefix="/settings", tags=["settings"])
@@ -73,13 +73,18 @@ async def upload_resume(
 
 
 @router.get("/resume/file")
-def get_resume(db: Session = Depends(get_db)):
+def get_resume(request: Request, db: Session = Depends(get_db)):
     row = settings_service.get_settings(db)
     if not row.resume_filename:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No resume uploaded.")
     path = _upload_dir() / row.resume_filename
     if not path.exists():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Resume file missing.")
+
+    # ponytail: reuse page_views with a sentinel path instead of a downloads
+    # table -- the dashboard already aggregates this. Split it out if download
+    # tracking ever needs its own columns.
+    analytics_service.record_download(db, request)
     return FileResponse(path, media_type="application/pdf", filename="Ch-Varun-Resume.pdf")
 
 

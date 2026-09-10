@@ -72,6 +72,7 @@ class AnalyticsSummary(BaseModel):
     unique_ips: int
     countries: int
     avg_session_ms: int
+    resume_downloads: int = 0
     top_pages: list[TopPage]
     stats: list[StatCard]
     geo: list[GeoPoint]

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Users, Eye, Globe2, Clock, ArrowUpRight, Loader2, X, MapPin, RefreshCw, MessageSquare,
+  Users, Eye, Globe2, Clock, ArrowUpRight, Loader2, X, MapPin, RefreshCw, MessageSquare, Download,
 } from 'lucide-react';
 import { api, type AnalyticsSummary, type ChatMessageLog, type VisitorLog } from '../../lib/api';
 import { errMessage } from '../../lib/adminHelpers';
@@ -8,6 +8,7 @@ import WorldMap, { labelFor, type MapPoint } from '../../components/admin/WorldM
 
 function iconFor(label: string) {
   const l = label.toLowerCase();
+  if (l.includes('download') || l.includes('resume')) return Download;
   if (l.includes('visitor')) return Users;
   if (l.includes('countr')) return Globe2;
   if (l.includes('session') || l.includes('time') || l.includes('avg')) return Clock;
@@ -153,7 +154,7 @@ export default function Dashboard() {
       ) : (
         <>
           {/* Stats */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16 }}>
             {(data?.stats ?? []).map((stat) => {
               const Icon = iconFor(stat.label);
               return (

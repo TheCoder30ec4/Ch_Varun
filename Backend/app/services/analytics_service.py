@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
+from fastapi import Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -25,6 +26,40 @@ def _fmt(n: int) -> str:
     if n >= 1_000:
         return f"{n / 1_000:.1f}K"
     return str(n)
+
+
+# Sentinel `path` for resume downloads, so they live in page_views alongside
+# real page views without a table of their own.
+RESUME_DOWNLOAD_PATH = "/resume/download"
+
+
+def client_ip(request: Request) -> str | None:
+    """Real client IP, preferring proxy headers over the socket peer.
+
+    Render (and any CDN in front of it) terminates TLS, so `request.client`
+    is the proxy -- the original address arrives in these headers instead.
+    """
+    cf = request.headers.get("cf-connecting-ip")
+    if cf:
+        return cf
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        # Left-most entry is the original client; the rest are proxy hops.
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else None
+
+
+def record_download(db: Session, request: Request) -> PageView:
+    """Count one resume download as a page view on the sentinel path."""
+    pv = PageView(
+        path=RESUME_DOWNLOAD_PATH,
+        referrer=request.headers.get("referer"),
+        user_agent=request.headers.get("user-agent"),
+        ip=client_ip(request),
+    )
+    db.add(pv)
+    db.commit()
+    return pv
 
 
 def record_view(
@@ -59,12 +94,19 @@ def record_view(
 def summarize(db: Session, days: int = 30) -> AnalyticsSummary:
     since = datetime.now(timezone.utc) - timedelta(days=days)
     base = select(PageView).where(PageView.created_at >= since).subquery()
-
-    total_views = db.scalar(select(func.count()).select_from(base)) or 0
-    unique_visitors = (
-        db.scalar(select(func.count(func.distinct(base.c.session_id))).select_from(base)) or 0
+    # Downloads share the page_views table, so view stats must exclude the
+    # sentinel path or a download would also register as a page view.
+    views = (
+        select(PageView)
+        .where(PageView.created_at >= since, PageView.path != RESUME_DOWNLOAD_PATH)
+        .subquery()
     )
-    avg_session = db.scalar(select(func.avg(base.c.duration_ms)).select_from(base)) or 0
+
+    total_views = db.scalar(select(func.count()).select_from(views)) or 0
+    unique_visitors = (
+        db.scalar(select(func.count(func.distinct(views.c.session_id))).select_from(views)) or 0
+    )
+    avg_session = db.scalar(select(func.avg(views.c.duration_ms)).select_from(views)) or 0
 
     unique_ips = (
         db.scalar(select(func.count(func.distinct(base.c.ip))).select_from(base)) or 0
@@ -74,8 +116,8 @@ def summarize(db: Session, days: int = 30) -> AnalyticsSummary:
     )
 
     top_rows = db.execute(
-        select(base.c.path, func.count().label("views"))
-        .group_by(base.c.path)
+        select(views.c.path, func.count().label("views"))
+        .group_by(views.c.path)
         .order_by(func.count().desc())
         .limit(5)
     ).all()
@@ -111,8 +153,15 @@ def summarize(db: Session, days: int = 30) -> AnalyticsSummary:
         for r in geo_rows
     ]
 
+    resume_downloads = db.scalar(
+        select(func.count())
+        .select_from(base)
+        .where(base.c.path == RESUME_DOWNLOAD_PATH)
+    ) or 0
+
     stats = [
         StatCard(label="Total Views", value=_fmt(total_views)),
+        StatCard(label="Resume Downloads", value=_fmt(resume_downloads)),
         StatCard(label="Unique Visitors", value=_fmt(unique_ips)),
         StatCard(label="Countries", value=str(countries)),
         StatCard(label="Avg. Session", value=f"{int(avg_session) // 1000}s"),
@@ -124,6 +173,7 @@ def summarize(db: Session, days: int = 30) -> AnalyticsSummary:
         unique_ips=unique_ips,
         countries=countries,
         avg_session_ms=int(avg_session),
+        resume_downloads=resume_downloads,
         top_pages=top_pages,
         stats=stats,
         geo=geo,

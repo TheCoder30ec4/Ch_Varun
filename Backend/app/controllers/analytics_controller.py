@@ -19,20 +19,7 @@ from app.services.auth_service import require_admin
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
 
-def _client_ip(request: Request) -> str | None:
-    """Real client IP, preferring proxy headers over the socket peer.
-
-    Render (and any CDN in front of it) terminates TLS, so `request.client`
-    is the proxy — the original address arrives in these headers instead.
-    """
-    cf = request.headers.get("cf-connecting-ip")
-    if cf:
-        return cf
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        # Left-most entry is the original client; the rest are proxy hops.
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else None
+_client_ip = analytics_service.client_ip
 
 
 @router.post("/collect", status_code=status.HTTP_202_ACCEPTED)
