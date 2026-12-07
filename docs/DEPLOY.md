@@ -1,0 +1,193 @@
+# Deploy runbook
+
+Self-hosted Coolify, exposed through a Cloudflare Tunnel. One Coolify "Docker Compose" resource (`docker-compose.coolify.yml`) runs `web`, `api` and `db`. GitHub Actions triggers deploys after CI passes.
+
+Secrets are referred to by name only. Never paste values into issues, commits or logs.
+
+## 1. Architecture
+
+```
+Browser -> Cloudflare (TLS, DNS) -> Tunnel -> cloudflared (container on your machine)
+        -> coolify-proxy (Traefik, :80) -> by Host header:
+             ch-varun.xyz, www.ch-varun.xyz -> web (nginx :80) --/sitemap.xml, /sitemaps/*--> api
+             api.ch-varun.xyz               -> api (uvicorn :8000) -> db (pgvector :5432)
+
+GitHub push to master -> workflow `ci` -> (success) workflow `deploy`
+        -> GET $COOLIFY_URL/api/v1/deploy -> Coolify rebuilds + restarts -> smoke tests
+```
+
+Volumes: `pgdata` (database), `uploads` (api uploads), `hf_cache` (Hugging Face model cache).
+
+## 2. Cloudflare
+
+### 2.1 Remove the old Pages binding first
+1. Cloudflare dashboard -> Workers & Pages -> the Pages project -> Custom domains.
+2. Remove `ch-varun.xyz` and `www.ch-varun.xyz`.
+3. DNS -> delete any leftover `CNAME` records for `ch-varun.xyz`, `www`, `api` that point to `*.pages.dev`. If you skip this, adding tunnel hostnames fails with a DNS conflict.
+
+### 2.2 Tunnel public hostnames
+1. Zero Trust -> Networks -> Tunnels -> your tunnel -> Public Hostname -> Add.
+2. Add three hostnames, all with Type `HTTP` and URL `coolify-proxy:80`:
+   - `ch-varun.xyz`
+   - `www.ch-varun.xyz`
+   - `api.ch-varun.xyz`
+3. Cloudflare creates the proxied CNAME records automatically.
+
+Check the URL is reachable from the tunnel: `cloudflared` and `coolify-proxy` must share a Docker network.
+```bash
+docker network ls                                  # find the network coolify-proxy is on (usually "coolify")
+docker inspect cloudflared --format '{{json .NetworkSettings.Networks}}' | head -c 300
+docker exec cloudflared wget -qO- http://coolify-proxy:80 || echo unreachable
+```
+A `404 page not found` from Traefik means reachable (no router yet). `unreachable` means attach cloudflared to Coolify's network (`docker network connect coolify cloudflared`, or add the network in its compose file). If you cannot use the name, use the container IP or `http://host.docker.internal:80` instead.
+
+### 2.3 SSL/TLS
+- SSL/TLS -> Overview -> mode **Full**. Edge to visitor is always HTTPS. Inside the tunnel the origin hop is plain HTTP to Traefik, which is encrypted by the tunnel itself.
+- "Flexible" and "Full" both work with a tunnel because traffic never uses the public origin path. Recommended: **Full**, so it stays correct if you later add a direct origin. Do not use "Full (strict)" unless Traefik has a valid cert.
+- SSL/TLS -> Edge Certificates -> turn on **Always Use HTTPS**.
+- Keep `COOKIE_SECURE=true`; the API sees HTTPS through proxy headers.
+
+## 3. Coolify
+
+### 3.1 Create the resource
+1. Projects -> your project -> New Resource -> Docker Compose (from a GitHub repo; connect the GitHub App or deploy key first).
+2. Repository: this repo. Branch: `master`. Build pack: Docker Compose. Compose file location: `/docker-compose.coolify.yml`.
+3. Save, then open Configuration.
+
+### 3.2 Domains
+In the service list under Domains:
+- `web`: `https://ch-varun.xyz,https://www.ch-varun.xyz`
+- `api`: `https://api.ch-varun.xyz`
+
+`db` gets no domain. The compose file has no host ports.
+
+### 3.3 Environment variables
+Set under Environment Variables. Names only below. Anything marked secret: generate and paste in the Coolify UI, never in git.
+
+**Shared (db and api)**
+
+| Name | Purpose |
+|---|---|
+| `POSTGRES_USER` | DB user. Pick any, e.g. `portfolio`. |
+| `POSTGRES_PASSWORD` | Secret. `openssl rand -hex 24` |
+| `POSTGRES_DB` | DB name, e.g. `portfolio`. |
+
+`DATABASE_URL` is assembled in the compose file from these. Do not set it.
+
+**api**
+
+| Name | Purpose |
+|---|---|
+| `JWT_SECRET` | Secret, at least 32 chars, signs tokens. `openssl rand -hex 32` |
+| `ADMIN_EMAIL` | The single admin login email. |
+| `ADMIN_TOTP_SECRET` | Secret, base32. `python3 -c "import pyotp;print(pyotp.random_base32())"` or `head -c 20 /dev/urandom \| base32`. Must be non-empty in production. |
+| `CORS_ORIGINS` | Default `https://ch-varun.xyz,https://www.ch-varun.xyz`. Override only if domains change. |
+| `COOKIE_SECURE` | Default `true`. |
+| `COOKIE_SAMESITE` | Default `lax` (apex and api subdomain are same-site). |
+| `COOKIE_DOMAIN` | Leave empty (host-only cookie on the api host). |
+| `SITE_URL` | Default `https://ch-varun.xyz`. Used in sitemaps. |
+| `CONTACT_RECIPIENT_EMAIL` | Where contact form mail goes. |
+| `SMTP_HOST` | e.g. `smtp.gmail.com` |
+| `SMTP_PORT` | e.g. `587` |
+| `SMTP_USERNAME` | SMTP login. |
+| `SMTP_PASSWORD` | Secret. For Gmail use an app password. |
+| `SMTP_FROM_EMAIL` | Sender address. |
+| `SMTP_FROM_NAME` | Sender display name. |
+| `SMTP_USE_TLS` | `true` for port 587 (STARTTLS). |
+| `SMTP_USE_SSL` | `true` only for port 465; then set `SMTP_USE_TLS=false`. |
+| `INDEXNOW_KEY` | Optional. Hex string, `openssl rand -hex 16`. Serves `/<key>.txt` for IndexNow. See `docs/seo.md`. |
+
+Fixed in the compose file (do not set): `ENV=production`, `UPLOAD_DIR=/app/uploads`.
+
+**web (build variables)**
+
+In Coolify tick **Build Variable** (and untick "Available at runtime" if offered) for these. They are baked in at build time, so changing them needs a redeploy.
+
+| Name | Purpose |
+|---|---|
+| `VITE_API_URL` | Required. `https://api.ch-varun.xyz`. The build fails if empty. |
+| `VITE_SENTRY_DSN` | Optional Sentry DSN for the browser. |
+| `SENTRY_AUTH_TOKEN` | Optional secret, build variable. Uploads source maps only when set. |
+
+### 3.4 Turn off Coolify auto-deploy
+Configuration -> General (or Advanced) -> disable **Auto Deploy** / "Automatic deployment on push". Also remove any Coolify-created webhook from the repo (GitHub -> Settings -> Webhooks) if you used a manual webhook. Then only the GitHub Actions workflow deploys, and only after CI passes.
+
+### 3.5 API token and UUID
+1. Coolify -> Keys & Tokens -> API tokens -> Create. Permission: **Deploy** (add `read` only if you want it). Copy the token once; it is shown once. If the API is disabled: Settings -> Configuration -> Advanced -> enable API.
+2. Open the resource; the UUID is in the URL (`/project/<p>/environment/<e>/application/<UUID>` or `/service/<UUID>`) and on the resource page.
+3. `COOLIFY_URL` is the URL where Coolify is reachable **from GitHub runners**, e.g. `https://coolify.example.com`. It must be public (via the same tunnel plus a Cloudflare Access service token or similar if you lock it down). A LAN-only URL will not work from GitHub-hosted runners.
+
+## 4. GitHub
+
+Repo is private on the free plan: no required reviewers. Merging to `master` is the deploy approval. The workflow uses `environment: production`; GitHub creates it on first run, and it works without reviewers.
+
+```bash
+gh secret set COOLIFY_TOKEN                     # prompts for value; do not pass it on the command line
+gh variable set COOLIFY_URL                     # prompts, e.g. https://coolify.example.com
+gh variable set COOLIFY_RESOURCE_UUID           # prompts
+gh secret set SENTRY_AUTH_TOKEN                 # optional, only if CI uses it
+```
+
+If you later want a manual approval gate, add required reviewers to the `production` environment (needs a paid plan for private repos).
+
+## 5. First deploy
+
+```bash
+gh workflow run deploy
+gh run watch
+```
+1. Coolify builds `web` (Vite + prerender) and `api`, starts `db`, `api`, `web`.
+2. Tables are created by `create_all` on API startup. No migration step.
+3. First API boot downloads the Hugging Face model into `hf_cache`; allow several extra minutes. Later boots reuse it.
+4. Check: `curl -i https://api.ch-varun.xyz/health` and `curl -i https://ch-varun.xyz/healthz`.
+5. Admin login: add the `ADMIN_TOTP_SECRET` value to an authenticator app (manual entry, "time based"), then sign in at the site's admin page with `ADMIN_EMAIL` and the 6-digit code.
+
+### The first build runs with the API down
+The web image is built before `api` exists, so the prerender step cannot reach it and falls back to static data. Blog and experience pages are then not prerendered. After the API is up and has content, **redeploy** (`gh workflow run deploy`) so they are prerendered. Redeploy again after publishing new posts so they get static pages. (Sitemaps are served live by the API and update without a redeploy.)
+
+## 6. Rollback
+- Fast: Coolify -> resource -> Deployments -> pick the last good deployment -> Redeploy / Rollback (reuses the previous image or commit).
+- Permanent: `git revert <sha>` on `master` and push. CI passes, then deploy runs automatically.
+- A bad DB change cannot be rolled back by redeploying; restore from backup (below).
+
+## 7. Backups
+Container names in Coolify are `<service>-<resource-uuid>-<suffix>`; find them with `docker ps --format '{{.Names}}' | grep -E '^(db|api)-'`.
+
+```bash
+DB=$(docker ps --format '{{.Names}}' | grep '^db-' | head -1)
+# Dump (uses the container's own POSTGRES_* env)
+docker exec "$DB" sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > portfolio-$(date +%F).dump
+# Restore into an empty DB
+docker exec -i "$DB" sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < portfolio-YYYY-MM-DD.dump
+
+# Uploads volume (volume name is prefixed with the resource uuid; check `docker volume ls | grep uploads`)
+docker run --rm -v <uploads-volume>:/data -v "$PWD":/out alpine tar czf /out/uploads-$(date +%F).tgz -C /data .
+```
+Alternative: Coolify has scheduled backups for databases created as its own Database resource, but this DB lives inside the compose resource, so use cron plus the commands above. Copy dumps off the machine. `hf_cache` needs no backup.
+
+## 8. Retiring Cloudflare Pages
+- Delete the Pages project (Workers & Pages -> project -> Settings -> Delete), or disconnect its Git integration. Otherwise a "Cloudflare Pages" check keeps failing on every PR.
+- Remove old secrets:
+```bash
+gh secret list
+gh secret delete CLOUDFLARE_API_TOKEN      # and any other CLOUDFLARE_* entries listed
+```
+- Optionally delete the old `github-pages` environment (repo Settings -> Environments).
+
+## 9. Troubleshooting
+
+| Symptom | Likely cause / fix |
+|---|---|
+| 502 / "Bad Gateway" from Traefik | Container unhealthy or still starting. Check Coolify logs and `docker ps` health. Confirm the domain port matches (web 80, api 8000). |
+| 404 "page not found" from Traefik | Domain not set on that service in Coolify, or tunnel hostname does not match. |
+| Tunnel error 1033 / 502 from Cloudflare | cloudflared cannot reach `coolify-proxy:80`; see 2.2. |
+| api restarts in a loop | Production validation refuses a weak `JWT_SECRET` (under 32 chars or default) or empty `ADMIN_TOTP_SECRET`. Read `docker logs` for the api container. |
+| Browser CORS errors | `CORS_ORIGINS` must list the exact origin (scheme + host, no trailing slash), including `www`. `VITE_API_URL` must be the api domain; rebuild after changing it. |
+| Login works but session drops | Cookies: keep `COOKIE_SECURE=true` over HTTPS, `COOKIE_SAMESITE=lax`, empty `COOKIE_DOMAIN`. With `COOKIE_SECURE=false` on https, or `true` on plain http, the cookie is not stored. |
+| First api boot very slow / health fails in deploy | Hugging Face model download into `hf_cache`. Wait; it is cached afterwards. Do not delete the volume. |
+| Deploy workflow: "Missing: ..." | Set the secret/variables in section 4. |
+| Deploy workflow: Coolify HTTP 401/403 | Token wrong or lacks Deploy permission. HTTP 404: wrong `COOLIFY_RESOURCE_UUID`. |
+| Blog pages show stale/static content | Redeploy so prerender runs against the live API (section 5). |
+
+## 10. Search Console
+Google Search Console and IndexNow setup: see [`docs/seo.md`](seo.md).
