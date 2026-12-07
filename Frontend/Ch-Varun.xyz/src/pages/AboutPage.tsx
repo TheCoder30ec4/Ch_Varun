@@ -27,7 +27,8 @@ function rabbitizeChildren(children: ReactNode): ReactNode {
 
 type MdTag = 'p' | 'li' | 'h1' | 'h2' | 'h3' | 'strong' | 'em';
 function withRabbitWords(Tag: MdTag) {
-  return function RabbitMd({ node: _node, children, ...rest }: { node?: unknown; children?: ReactNode } & HTMLAttributes<HTMLElement>) {
+  return function RabbitMd({ node, children, ...rest }: { node?: unknown; children?: ReactNode } & HTMLAttributes<HTMLElement>) {
+    void node; // react-markdown passes the AST node; keep it off the DOM element
     return <Tag {...rest}>{rabbitizeChildren(children)}</Tag>;
   };
 }

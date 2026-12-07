@@ -24,17 +24,19 @@ export default function ManageWorks() {
     if (msg.includes('session expired')) { logout(); navigate('/admin/login'); }
   };
 
-  const load = async () => {
-    setLoading(true); setError('');
-    try {
-      setWorks(await api.works.list());
-    } catch (err) {
-      const m = errMessage(err); setError(m); reauth(m);
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    let alive = true;
+    api.works.list()
+      .then(rows => { if (alive) setWorks(rows); })
+      .catch(err => {
+        if (!alive) return;
+        const m = errMessage(err);
+        setError(m);
+        if (m.includes('session expired')) { logout(); navigate('/admin/login'); }
+      })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [navigate]);
 
   const openAdd = () => { setEditTarget(null); setIsOpen(true); };
   const openEdit = (w: Work) => { setEditTarget(w); setIsOpen(true); };
@@ -223,7 +225,7 @@ export default function ManageWorks() {
               )}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                 <div><label style={lbl}>Title</label><input name="title" defaultValue={editTarget?.title} placeholder="NextGen AI" required style={inp} /></div>
-                <div><label style={lbl}>Role</label><input name="role" defaultValue={editTarget?.role} placeholder="Startup Labs" required style={inp} /></div>
+                <div><label style={lbl}>Role</label><input name="role" defaultValue={editTarget?.role} placeholder="Company or project type" required style={inp} /></div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 14 }}>
                 <div><label style={lbl}>Slug (optional)</label><input name="slug" defaultValue={editTarget?.slug} placeholder="auto from title" style={inp} /></div>

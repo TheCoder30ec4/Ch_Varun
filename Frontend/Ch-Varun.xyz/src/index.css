@@ -687,6 +687,7 @@ body,
   transition: background var(--ease-default), border-color var(--ease-default);
   backdrop-filter: var(--blur-sm);
   margin-top: var(--space-4);
+  text-decoration: none;
 }
 
 .notfound-page__btn:hover {

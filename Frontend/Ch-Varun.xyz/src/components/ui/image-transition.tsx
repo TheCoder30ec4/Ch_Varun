@@ -220,10 +220,7 @@ const GlassWaveOverlay = forwardRef(function GlassWaveOverlay(
 
     // Get the live gradient canvas — we'll keep reading from it every frame
     const srcCanvas = document.querySelector(sourceSelector) as HTMLCanvasElement;
-    if (!srcCanvas) {
-      console.warn('GlassWaveOverlay: source canvas not found at', sourceSelector);
-      return;
-    }
+    if (!srcCanvas) return;
 
     // Create a CanvasTexture pointing at the live canvas.
     // The render loop sets needsUpdate = true every frame so the

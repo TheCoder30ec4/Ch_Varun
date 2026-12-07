@@ -1,13 +1,11 @@
 import { Suspense, lazy } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 const DotLottie = lazy(() =>
   import('@lottiefiles/dotlottie-react').then((m) => ({ default: m.DotLottieReact })),
 );
 
 export default function NotFound() {
-  const navigate = useNavigate();
-
   return (
     <div className="notfound-fullpage">
       <div className="notfound-page__lottie">
@@ -23,9 +21,9 @@ export default function NotFound() {
       <p className="notfound-page__subtitle">
         The page you're looking for doesn't exist or has been moved.
       </p>
-      <button className="notfound-page__btn" onClick={() => navigate('/')}>
+      <Link className="notfound-page__btn" to="/">
         Go Home
-      </button>
+      </Link>
     </div>
   );
 }

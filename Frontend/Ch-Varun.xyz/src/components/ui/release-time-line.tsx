@@ -25,7 +25,7 @@ export interface TimeLine_01Props {
   className?: string;
 }
 
-export const defaultEntries: TimeLine_01Entry[] = [
+const defaultEntries: TimeLine_01Entry[] = [
   {
     icon: Package,
     title: "Advanced Component Pack",
@@ -162,12 +162,10 @@ export default function TimeLine_01({
     return () => cancelAnimationFrame(frame);
   }, [activeIndex]);
 
-  useEffect(() => {
-    setActiveIndex(0);
-  }, []);
-
   // When activeIndex changes, pin the active article to the right of the viewport
   useEffect(() => {
+    const articles = articleRefs.current;
+    const items = itemRefs.current;
     let mounted = true;
 
     const adjustPinned = () => {
@@ -225,8 +223,8 @@ export default function TimeLine_01({
       mounted = false;
       window.removeEventListener('resize', adjustPinned);
       window.removeEventListener('scroll', adjustPinned);
-      articleRefs.current.forEach((art, i) => {
-        const wrap = itemRefs.current[i];
+      articles.forEach((art, i) => {
+        const wrap = items[i];
         if (!art || !wrap) return;
         art.style.position = "";
         art.style.right = "";

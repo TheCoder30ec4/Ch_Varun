@@ -25,13 +25,19 @@ export default function ManageBlogs() {
 
   const reauth = (msg: string) => { if (msg.includes('session expired')) { logout(); navigate('/admin/login'); } };
 
-  const load = async () => {
-    setLoading(true); setError('');
-    try { setBlogs(await api.blogs.list()); }
-    catch (err) { const m = errMessage(err); setError(m); reauth(m); }
-    finally { setLoading(false); }
-  };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    let alive = true;
+    api.blogs.list()
+      .then(rows => { if (alive) setBlogs(rows); })
+      .catch(err => {
+        if (!alive) return;
+        const m = errMessage(err);
+        setError(m);
+        if (m.includes('session expired')) { logout(); navigate('/admin/login'); }
+      })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [navigate]);
 
   const openAdd = () => { setEditTarget(null); setContent(''); setIsOpen(true); };
   const openEdit = (b: Blog) => { setEditTarget(b); setContent(b.content ?? ''); setIsOpen(true); };

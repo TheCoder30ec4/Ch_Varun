@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Users, Eye, Globe2, Clock, ArrowUpRight, Loader2, X, MapPin, RefreshCw, MessageSquare, Download,
 } from 'lucide-react';
 import { api, type AnalyticsSummary, type ChatMessageLog, type VisitorLog } from '../../lib/api';
 import { errMessage } from '../../lib/adminHelpers';
-import WorldMap, { labelFor, type MapPoint } from '../../components/admin/WorldMap';
+import WorldMap, { type MapPoint } from '../../components/admin/WorldMap';
+import { labelFor } from '../../components/admin/countryMeta';
 
 function iconFor(label: string) {
   const l = label.toLowerCase();
@@ -45,7 +46,7 @@ export default function Dashboard() {
   const [visits, setVisits] = useState<VisitorLog[]>([]);
   const [chats, setChats] = useState<ChatMessageLog[]>([]);
   const [loading, setLoading] = useState(true);
-  const [logLoading, setLogLoading] = useState(false);
+  const [logLoading, setLogLoading] = useState(true);
   const [error, setError] = useState('');
   const [days, setDays] = useState(30);
 
@@ -53,38 +54,36 @@ export default function Dashboard() {
   const [filter, setFilter] = useState<{ ip?: string; city?: string; country?: string; label: string } | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
-  const loadSummary = useCallback(async () => {
-    setLoading(true); setError('');
-    try { setData(await api.analytics.summary(days)); }
-    catch (err) { setError(errMessage(err)); }
-    finally { setLoading(false); }
-  }, [days]);
+  // Bumped by the refresh button to refetch with the current filters.
+  const [reloadTick, setReloadTick] = useState(0);
 
-  const loadVisits = useCallback(async () => {
-    setLogLoading(true);
-    try {
-      setVisits(await api.analytics.visits({
-        days,
-        ip: filter?.ip,
-        city: filter?.city,
-        country: filter?.country,
-        limit: 200,
-      }));
-    } catch (err) { setError(errMessage(err)); }
-    finally { setLogLoading(false); }
-  }, [days, filter]);
+  useEffect(() => {
+    let alive = true;
+    api.analytics.summary(days)
+      .then(d => { if (alive) { setData(d); setError(''); } })
+      .catch(err => { if (alive) setError(errMessage(err)); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [days, reloadTick]);
+
+  useEffect(() => {
+    let alive = true;
+    api.analytics.visits({ days, ip: filter?.ip, city: filter?.city, country: filter?.country, limit: 200 })
+      .then(v => { if (alive) setVisits(v); })
+      .catch(err => { if (alive) setError(errMessage(err)); })
+      .finally(() => { if (alive) setLogLoading(false); });
+    return () => { alive = false; };
+  }, [days, filter, reloadTick]);
 
   // Transcripts follow the same filter as the visit log, so clicking an IP
   // shows both what that visitor read and what they asked the assistant.
-  const loadChats = useCallback(async () => {
-    try {
-      setChats(await api.analytics.chats({ days, ip: filter?.ip, limit: 200 }));
-    } catch { /* chat logging is optional — never break the dashboard */ }
-  }, [days, filter]);
-
-  useEffect(() => { loadSummary(); }, [loadSummary]);
-  useEffect(() => { loadVisits(); }, [loadVisits]);
-  useEffect(() => { loadChats(); }, [loadChats]);
+  useEffect(() => {
+    let alive = true;
+    api.analytics.chats({ days, ip: filter?.ip, limit: 200 })
+      .then(c => { if (alive) setChats(c); })
+      .catch(() => { /* chat logging is optional; never break the dashboard */ });
+    return () => { alive = false; };
+  }, [days, filter, reloadTick]);
 
   const points: MapPoint[] = useMemo(
     () => (data?.geo ?? []).map((g, i) => ({ ...g, key: `${g.country}-${g.city ?? i}` })),
@@ -130,7 +129,7 @@ export default function Dashboard() {
             </button>
           ))}
           <button
-            onClick={() => { loadSummary(); loadVisits(); }}
+            onClick={() => setReloadTick(t => t + 1)}
             title="Refresh"
             style={{
               width: 32, height: 32, borderRadius: 9, cursor: 'pointer',

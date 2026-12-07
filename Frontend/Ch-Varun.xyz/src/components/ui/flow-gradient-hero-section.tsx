@@ -11,10 +11,12 @@ interface LiquidGradientProps {
   children?: React.ReactNode;
 }
 
+interface TouchPoint { x: number; y: number; age: number; force: number; vx: number; vy: number }
+
 class TouchTexture {
   size = 64; width = 64; height = 64; maxAge = 64; radius = 0.1; speed = 1/64;
-  trail: any[] = []; last: any = null;
-  canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; texture: any;
+  trail: TouchPoint[] = []; last: { x: number; y: number } | null = null;
+  canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; texture: THREE.Texture;
   constructor() {
     this.canvas = document.createElement("canvas");
     this.canvas.width = this.width; this.canvas.height = this.height;
@@ -35,7 +37,7 @@ class TouchTexture {
     }
     this.texture.needsUpdate = true;
   }
-  addTouch(point: any) {
+  addTouch(point: { x: number; y: number }) {
     let force = 0, vx = 0, vy = 0;
     if (this.last) {
       const dx = point.x - this.last.x, dy = point.y - this.last.y;
@@ -47,7 +49,7 @@ class TouchTexture {
     this.last = { x: point.x, y: point.y };
     this.trail.push({ x: point.x, y: point.y, age: 0, force, vx, vy });
   }
-  drawPoint(p: any) {
+  drawPoint(p: TouchPoint) {
     const pos = { x: p.x * this.width, y: (1 - p.y) * this.height };
     let intensity = p.age < this.maxAge * 0.3 
       ? Math.sin((p.age / (this.maxAge * 0.3)) * (Math.PI / 2))
@@ -67,8 +69,8 @@ class TouchTexture {
 }
 
 class GradientBackground {
-  mesh: any = null; uniforms: any; sceneManager: any; isPaused = false;
-  constructor(sceneManager: any) {
+  mesh: THREE.Mesh | null = null; uniforms: Record<string, THREE.IUniform>; sceneManager: GradientApp; isPaused = false;
+  constructor(sceneManager: GradientApp) {
     this.sceneManager = sceneManager;
     this.uniforms = {
       uTime: { value: 0 },
@@ -179,7 +181,7 @@ class GradientBackground {
 }
 
 class GradientApp {
-  renderer: any; camera: any; scene: any; clock: any;
+  renderer: THREE.WebGLRenderer; camera: THREE.PerspectiveCamera; scene: THREE.Scene; clock: THREE.Clock;
   touchTexture: TouchTexture; gradientBackground: GradientBackground;
   animationId: number | null = null; container: HTMLElement;
   constructor(container: HTMLElement) {

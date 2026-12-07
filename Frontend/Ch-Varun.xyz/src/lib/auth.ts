@@ -4,8 +4,8 @@
 // inactivity refreshing stops, the token expires, and the guard redirects to login.
 import { api, setToken, clearToken, getToken, ApiError } from './api'
 
-// The single admin account. Configurable via env, defaults to the known owner.
-export const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL ?? 'varun30ec4@gmail.com'
+// Optional display-only hint for the admin account; the login form takes the email as typed.
+export const ADMIN_EMAIL: string = import.meta.env.VITE_ADMIN_EMAIL ?? ''
 
 const EXPIRY_KEY = 'admin_token_expiry' // epoch ms when the access token expires
 
