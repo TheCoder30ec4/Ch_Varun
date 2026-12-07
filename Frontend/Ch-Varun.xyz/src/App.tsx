@@ -9,7 +9,6 @@ import NotFound from './components/ui/not-found'
 import { useSiteSettings, useTestimonials } from './lib/content'
 import { trackPageView } from './lib/analytics'
 
-const LiquidGradient = lazy(() => import('./components/ui/flow-gradient-hero-section'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
 const BlogsPage = lazy(() => import('./pages/BlogsPage'))
 const WorksPage = lazy(() => import('./pages/WorksPage'))
@@ -39,7 +38,6 @@ function MainLayout({ onChatOpen }: { onChatOpen: () => void }) {
   const hasTestimonials = testimonials.length > 0
   return (
     <>
-      <Suspense fallback={null}><LiquidGradient asBackground /></Suspense>
       <div className="app-content-over-gradient">
         <SiteLayout onChatOpen={onChatOpen} hasTestimonials={hasTestimonials}>
           <section className="page-panel" data-page-id="home"><HomePage /></section>

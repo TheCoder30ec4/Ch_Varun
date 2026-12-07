@@ -31,7 +31,7 @@ export default function PrivacyPolicy() {
       </p>
       <ul>
         <li><strong>IP address</strong></li>
-        <li><strong>Approximate location</strong> — country, region, city, and timezone, derived from your IP by Cloudflare. This is city-level, never a precise or street-level location.</li>
+        <li><strong>Approximate location</strong>: country, region, city, and timezone, derived from your IP by Cloudflare. This is city-level, never a precise or street-level location.</li>
         <li><strong>Network provider</strong> (ISP / organisation name)</li>
         <li><strong>Browser user agent</strong></li>
         <li><strong>Page visited, referring page, and time spent</strong></li>
@@ -56,9 +56,9 @@ export default function PrivacyPolicy() {
         No third-party advertising or cross-site tracking cookies are set.
       </p>
       <ul>
-        <li><code>analytics_consent</code> — remembers your choice on the cookie banner so you are not asked repeatedly. Stored until you clear your browser data.</li>
-        <li><code>analytics_session</code> — a random identifier that groups the pages you view in one visit. It contains no personal information and is erased when you close the tab.</li>
-        <li><code>admin_token</code> — set only when I sign in to the private admin area. It is never set for ordinary visitors.</li>
+        <li><code>analytics_consent</code>: remembers your choice on the cookie banner so you are not asked repeatedly. Stored until you clear your browser data.</li>
+        <li><code>analytics_session</code>: a random identifier that groups the pages you view in one visit. It contains no personal information and is erased when you close the tab.</li>
+        <li><code>admin_token</code>: set only when I sign in to the private admin area. It is never set for ordinary visitors.</li>
       </ul>
       <p>
         If you decline, no analytics data is sent and the session identifier is
@@ -67,10 +67,10 @@ export default function PrivacyPolicy() {
 
       <h2>Who processes this data</h2>
       <ul>
-        <li><strong>Cloudflare</strong> — hosts the site and resolves the approximate location from your IP address.</li>
-        <li><strong>Render</strong> — runs the backend that stores analytics records.</li>
-        <li><strong>Supabase</strong> — provides the database and file storage.</li>
-        <li><strong>Upstash</strong> — caches public site content. It holds no visitor data.</li>
+        <li><strong>Cloudflare</strong>: hosts the site and resolves the approximate location from your IP address.</li>
+        <li><strong>Render</strong>: runs the backend that stores analytics records.</li>
+        <li><strong>Supabase</strong>: provides the database and file storage.</li>
+        <li><strong>Upstash</strong>: caches public site content. It holds no visitor data.</li>
       </ul>
       <p>These providers process data on my behalf as infrastructure; none of them receive it for their own marketing.</p>
 

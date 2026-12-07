@@ -57,7 +57,7 @@ export default function BlogsPage() {
           style={{
             fontFamily: 'var(--font-mono)', fontSize: '0.72rem',
             letterSpacing: '0.1em', textTransform: 'uppercase',
-            color: 'rgba(255,255,255,0.4)', textDecoration: 'none',
+            color: 'rgba(255,255,255,0.6)', textDecoration: 'none',
             border: '1px solid rgba(255,255,255,0.1)',
             padding: '0.6rem 1.4rem', borderRadius: '100px',
             transition: 'color 0.2s, border-color 0.2s',

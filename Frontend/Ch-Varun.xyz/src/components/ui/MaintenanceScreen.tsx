@@ -33,7 +33,7 @@ export default function MaintenanceScreen({ message }: { message: string }) {
         <span className="mdot" style={{ animationDelay: '0.4s' }} />
       </div>
 
-      <p style={{ position: 'absolute', bottom: 28, fontSize: 12, color: 'rgba(255,255,255,0.25)', margin: 0 }}>
+      <p style={{ position: 'absolute', bottom: 28, fontSize: 12, color: 'rgba(255,255,255,0.6)', margin: 0 }}>
         ch-varun.xyz
       </p>
 

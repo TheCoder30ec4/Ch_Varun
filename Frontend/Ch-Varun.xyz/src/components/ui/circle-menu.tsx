@@ -3,7 +3,6 @@
 import { lazy, Suspense } from 'react';
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion';
 import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 const DotLottie = lazy(() =>
@@ -65,19 +64,21 @@ const MenuItem = ({ icon, label, index, totalItems, isOpen, isActive, onClick }:
         width: CONSTANTS.itemSize - 2,
         backgroundColor: isActive
           ? 'var(--color-accent, #d4af37)'
-          : 'rgba(255,255,255,0.15)',
-        color: isActive ? '#1a1a1a' : 'rgba(255,255,255,0.85)',
-        border: '1px solid rgba(255,255,255,0.2)',
-        backdropFilter: 'blur(8px)',
+          : '#16161a',
+        color: isActive ? '#0a0a0a' : 'rgba(255,255,255,0.9)',
+        border: '1px solid rgba(255,255,255,0.25)',
+        fontFamily: 'var(--font-mono)',
+        fontSize: 12,
         pointerEvents: isOpen ? 'auto' : 'none',
       }}
       className="rounded-full flex items-center justify-center absolute cursor-pointer"
+      tabIndex={isOpen ? 0 : -1}
       onClick={onClick}
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
       aria-label={label}
     >
-      {icon}
+      <span aria-hidden="true">{icon}</span>
       {hovering && isOpen && (
         <p
           style={{
@@ -110,6 +111,8 @@ interface MenuTriggerProps {
   openIcon?: React.ReactNode;
   closeIcon?: React.ReactNode;
 }
+
+const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const MenuTrigger = ({
   setIsOpen,
@@ -211,7 +214,7 @@ const MenuTrigger = ({
               transition={{ duration: 0.2 }}
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >
-              {closeIcon ?? <X size={18} />}
+              {closeIcon}
             </motion.span>
           ) : (
             <motion.span
@@ -232,8 +235,8 @@ const MenuTrigger = ({
                 <Suspense fallback={<span style={{ width: '100%', height: '100%' }} />}>
                   <DotLottie
                     src="https://lottie.host/345ece24-2ba4-40a3-9d0e-b97288ddc696/oIxyVweUGW.lottie"
-                    loop
-                    autoplay
+                    loop={!reduceMotion}
+                    autoplay={!reduceMotion}
                     style={{
                       width: '100%',
                       height: '100%',
@@ -255,6 +258,7 @@ interface CircleMenuItem {
   label: string;
   icon: React.ReactNode;
   href: string;
+  hint?: string;
 }
 
 interface CircleMenuProps {
@@ -270,7 +274,7 @@ const CircleMenu = ({
   activeIndex = 0,
   onItemClick,
   openIcon,
-  closeIcon = <X size={18} />,
+  closeIcon = <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>&times;</span>,
 }: CircleMenuProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const animate = useAnimationControls();
@@ -320,17 +324,13 @@ const CircleMenu = ({
               position: 'absolute',
               top: '52px',
               right: '0',
-              background: 'rgba(255,255,255,0.04)',
-              backdropFilter: 'blur(12px)',
-              WebkitBackdropFilter: 'blur(12px)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              color: 'rgba(255,255,255,0.75)',
-              fontSize: '0.68rem',
+              background: '#16161a',
+              border: '1px solid rgba(255,255,255,0.2)',
+              color: 'rgba(255,255,255,0.85)',
+              fontSize: '0.72rem',
               fontFamily: 'var(--font-mono)',
-              letterSpacing: '0.07em',
-              textTransform: 'uppercase',
-              padding: '6px 14px',
-              borderRadius: '100px',
+              padding: '6px 12px',
+              borderRadius: '4px',
               whiteSpace: 'nowrap',
               pointerEvents: 'none',
               zIndex: 60,
@@ -345,14 +345,7 @@ const CircleMenu = ({
                 transition={{ duration: 0.22 }}
                 style={{ display: 'block' }}
               >
-                {([
-                  'psst.. click me 👆',
-                  "that's varun alright 🧠 check experience!",
-                  'fresh projects, zero bugs* 🤞 (*allegedly)',
-                  'kind words from people who survived working with me 🙌',
-                  'words words words ✍️ click a blog!',
-                  "don't be shy, say hi 📬",
-                ] as const)[activeIndex] ?? 'psst.. click me 👆'}
+                {items[activeIndex]?.hint ?? 'Menu'}
               </motion.span>
             </AnimatePresence>
             {/* Tail pointing right toward the cat */}
@@ -364,7 +357,7 @@ const CircleMenu = ({
               width: 0, height: 0,
               borderTop: '5px solid transparent',
               borderBottom: '5px solid transparent',
-              borderLeft: '6px solid rgba(255,255,255,0.1)',
+              borderLeft: '6px solid rgba(255,255,255,0.2)',
             }} />
           </motion.div>
         )}

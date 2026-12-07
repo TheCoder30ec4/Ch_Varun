@@ -1,29 +1,16 @@
-import { Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
-
-const DotLottie = lazy(() =>
-  import('@lottiefiles/dotlottie-react').then((m) => ({ default: m.DotLottieReact })),
-);
 
 export default function NotFound() {
   return (
-    <div className="notfound-fullpage">
-      <div className="notfound-page__lottie">
-        <Suspense fallback={<div style={{ width: 240, height: 240 }} />}>
-          <DotLottie
-            src="https://lottie.host/01bec518-c6b1-4b97-9100-0bdac34053dc/Z1Sn19O9dV.lottie"
-            loop
-            autoplay
-          />
-        </Suspense>
-      </div>
-      <h1 className="notfound-page__title">Page Not Found</h1>
+    <main className="notfound-fullpage">
+      <p className="notfound-page__code" aria-hidden="true">404</p>
+      <h1 className="notfound-page__title">Nothing at this address</h1>
       <p className="notfound-page__subtitle">
-        The page you're looking for doesn't exist or has been moved.
+        The link may be old or mistyped. The homepage has everything that is here.
       </p>
       <Link className="notfound-page__btn" to="/">
-        Go Home
+        Back to the homepage
       </Link>
-    </div>
+    </main>
   );
 }

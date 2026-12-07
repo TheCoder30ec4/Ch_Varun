@@ -1,19 +1,18 @@
 import { useRef, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Home, User, Briefcase, Code2, BookOpen, Mail, Quote } from 'lucide-react';
 import { CircleMenu } from './circle-menu';
 import { resolveUrl } from '../../lib/api';
 import { useSiteSettings, useTaglines } from '../../lib/content';
 import { trackPageView } from '../../lib/analytics';
 
 const allNavItems = [
-  { label: 'Home',       id: 'home',    icon: <Home size={16} /> },
-  { label: 'About Me',   id: 'about',   icon: <User size={16} /> },
-  { label: 'Experience', id: 'experience', icon: <Briefcase size={16} /> },
-  { label: 'Projects',   id: 'works',   icon: <Code2 size={16} /> },
-  { label: 'Testimonials', id: 'testimonials', icon: <Quote size={16} /> },
-  { label: 'Blogs',      id: 'blogs',   icon: <BookOpen size={16} /> },
-  { label: 'Contact Me', id: 'contact', icon: <Mail size={16} /> },
+  { label: 'Home',       id: 'home',    icon: null, hint: 'Menu: jump to any section.' },
+  { label: 'About Me',   id: 'about',   icon: null, hint: 'Background and how I work.' },
+  { label: 'Experience', id: 'experience', icon: null, hint: 'Roles and what I shipped in them.' },
+  { label: 'Projects',   id: 'works',   icon: null, hint: 'Selected projects.' },
+  { label: 'Testimonials', id: 'testimonials', icon: null, hint: 'What colleagues say.' },
+  { label: 'Blogs',      id: 'blogs',   icon: null, hint: 'Writing.' },
+  { label: 'Contact Me', id: 'contact', icon: null, hint: 'Get in touch.' },
 ];
 
 // Fallback invitations, used until the Worker's AI-written ones arrive (or if
@@ -234,7 +233,7 @@ export default function SiteLayout({ children, onChatOpen, hasTestimonials = fal
         }}
       >
         <CircleMenu
-          items={navItems.map((n) => ({ label: n.label, icon: n.icon, href: '#' + n.id }))}
+          items={navItems.map((n, i) => ({ label: n.label, icon: String(i + 1).padStart(2, '0'), hint: n.hint, href: '#' + n.id }))}
           activeIndex={activeIdx}
           onItemClick={(idx) => scrollToPage(idx)}
         />

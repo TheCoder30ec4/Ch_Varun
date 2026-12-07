@@ -522,21 +522,28 @@ export default function PongText({
     };
 
     /* ---------- Loop ---------- */
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const loop = () => {
       if (phaseRef.current === 'waiting') {
         drawWaiting();
       } else {
-        updateBall();
+        if (!reduceMotion) updateBall();
         drawPlaying();
+        // Reduced motion: paint the finished frame once, no physics loop.
+        if (reduceMotion) return;
       }
       rafRef.current = requestAnimationFrame(loop);
     };
 
+    const onResize = () => {
+      resize();
+      if (reduceMotion && phaseRef.current === 'playing') { cancelAnimationFrame(rafRef.current); loop(); }
+    };
     resize();
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', onResize);
     loop();
     return () => {
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', onResize);
       cancelAnimationFrame(rafRef.current);
     };
     // Settings arrive after first paint — rerun so the canvas rebuilds its

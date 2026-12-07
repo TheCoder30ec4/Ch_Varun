@@ -22,7 +22,7 @@ export default function ExperienceDetailPage() {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0a0a' }}>
         <div style={{ textAlign: 'center' }}>
-          <p style={{ fontFamily: 'var(--font-mono)', color: 'rgba(255,255,255,0.3)', fontSize: '0.8rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Not found</p>
+          <p style={{ fontFamily: 'var(--font-mono)', color: 'rgba(255,255,255,0.6)', fontSize: '0.8rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Not found</p>
           <button onClick={() => navigate(-1)} style={{ marginTop: '1rem', background: 'none', border: 'none', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>← Go back</button>
         </div>
       </div>
@@ -123,7 +123,7 @@ export default function ExperienceDetailPage() {
           font-size: 0.68rem;
           letter-spacing: 0.14em;
           text-transform: uppercase;
-          color: rgba(255,255,255,0.25);
+          color: rgba(255,255,255,0.6);
           margin-bottom: 1.25rem;
         }
         .exp-detail-project {
@@ -145,7 +145,7 @@ export default function ExperienceDetailPage() {
         .exp-detail-project-desc {
           font-size: 0.9rem;
           line-height: 1.65;
-          color: rgba(255,255,255,0.4);
+          color: rgba(255,255,255,0.6);
         }
         @media (max-width: 640px) {
           .exp-detail-body { padding: 2rem 1.25rem 4rem; }
