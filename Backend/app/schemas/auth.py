@@ -1,10 +1,10 @@
 """Auth request/response schemas."""
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 class LoginRequest(BaseModel):
     email: EmailStr
-    code: str  # 6-digit TOTP code from the authenticator app
+    code: str = Field(pattern=r"^[0-9]{6}$")  # 6-digit TOTP code from the authenticator app
 
 
 class TokenResponse(BaseModel):

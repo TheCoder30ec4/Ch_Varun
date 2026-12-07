@@ -20,11 +20,7 @@ log = logging.getLogger(__name__)
 # Static pages that always exist on the site.
 STATIC_PAGES = [
     ("/", "1.0", "weekly"),
-    ("/about", "0.9", "monthly"),
-    ("/experience", "0.9", "monthly"),
-    ("/works", "0.9", "weekly"),
     ("/blogs", "0.9", "weekly"),
-    ("/contact", "0.7", "monthly"),
 ]
 
 
@@ -69,18 +65,18 @@ def _blocks(db: Session, name: str) -> list[str]:
         return [_url_block(f"{base}{p}", today, freq, pr) for p, pr, freq in STATIC_PAGES]
 
     if name == "blogs":
-        blogs = [b for b in db.query(Blog).all() if b.published]
+        blogs = db.query(Blog).filter(Blog.published.is_(True)).order_by(Blog.created_at).all()
         return [
             _url_block(f"{base}/blog/{b.slug}", _lastmod(b.updated_at), "monthly", "0.8")
             for b in blogs
-        ] or [_url_block(f"{base}/blogs", today, "weekly", "0.8")]
+        ]
 
     if name == "experience":
-        exps = db.query(Experience).all()
+        exps = db.query(Experience).order_by(Experience.created_at).all()
         return [
             _url_block(f"{base}/experience/{e.slug}", _lastmod(e.updated_at), "monthly", "0.7")
             for e in exps
-        ] or [_url_block(f"{base}/about", today, "monthly", "0.7")]
+        ]
 
     raise KeyError(name)
 

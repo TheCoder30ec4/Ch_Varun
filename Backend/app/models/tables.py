@@ -9,7 +9,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import String, Text, Integer, DateTime, JSON
+from sqlalchemy import Boolean, String, Text, Integer, DateTime, JSON
 from sqlalchemy.dialects.postgresql import UUID, ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -156,3 +156,17 @@ class PageView(Base):
     timezone: Mapped[str | None] = mapped_column(String(80), nullable=True)
     isp: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+
+
+class Testimonial(TimestampMixin, Base):
+    __tablename__ = "testimonials"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    name: Mapped[str] = mapped_column(String(120))
+    role: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    company: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    quote: Mapped[str] = mapped_column(Text)
+    avatar_url: Mapped[str | None] = mapped_column(String(700), nullable=True)
+    link_url: Mapped[str | None] = mapped_column(String(700), nullable=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    published: Mapped[bool] = mapped_column(Boolean, default=False)
