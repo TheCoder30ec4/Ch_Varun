@@ -3361,7 +3361,6 @@ summary:focus-visible,
 /* >=44px tap targets on touch devices. */
 @media (pointer: coarse) {
   .socials a,
-  .chat-bubble-dismiss,
   .topbar .meta a,
   .contact-page__cta,
   .notfound-page__btn,
@@ -3370,6 +3369,23 @@ summary:focus-visible,
     min-height: 44px;
   }
   .socials a { display: inline-flex; align-items: center; justify-content: center; }
+  /* Keep the 20px visible circle; only the hit area grows. */
+  .chat-bubble .chat-bubble-dismiss::before { content: ''; position: absolute; inset: -12px; }
+  .blogs .filters button,
+  .bll-filter-btn,
+  .contact-form .submit,
+  .contact-channels a,
+  .bll-back,
+  .go-back,
+  .view-all-link,
+  .works-github-link,
+  [aria-label="Cookie consent"] button {
+    min-height: 44px;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+  .socials { left: var(--space-3); gap: var(--space-2); }
 }
 
 /* Heavy motion off for visitors who ask. Pong canvas and pets check matchMedia in JS. */

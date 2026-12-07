@@ -4,9 +4,9 @@ export default function NotFound() {
   return (
     <main className="notfound-fullpage">
       <p className="notfound-page__code" aria-hidden="true">404</p>
-      <h1 className="notfound-page__title">Nothing at this address</h1>
+      <h1 className="notfound-page__title">Out of bounds</h1>
       <p className="notfound-page__subtitle">
-        The link may be old or mistyped. The homepage has everything that is here.
+        That link went past the paddle.
       </p>
       <Link className="notfound-page__btn" to="/">
         Back to the homepage

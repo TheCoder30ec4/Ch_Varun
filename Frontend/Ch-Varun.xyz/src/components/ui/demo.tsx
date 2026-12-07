@@ -6,13 +6,13 @@ import { useSiteSettings, useTaglines } from '../../lib/content';
 import { trackPageView } from '../../lib/analytics';
 
 const allNavItems = [
-  { label: 'Home',       id: 'home',    icon: null, hint: 'Menu: jump to any section.' },
-  { label: 'About Me',   id: 'about',   icon: null, hint: 'Background and how I work.' },
-  { label: 'Experience', id: 'experience', icon: null, hint: 'Roles and what I shipped in them.' },
-  { label: 'Projects',   id: 'works',   icon: null, hint: 'Selected projects.' },
-  { label: 'Testimonials', id: 'testimonials', icon: null, hint: 'What colleagues say.' },
-  { label: 'Blogs',      id: 'blogs',   icon: null, hint: 'Writing.' },
-  { label: 'Contact Me', id: 'contact', icon: null, hint: 'Get in touch.' },
+  { label: 'Home',       id: 'home',    icon: null, hint: 'psst.. click me' },
+  { label: 'About Me',   id: 'about',   icon: null },
+  { label: 'Experience', id: 'experience', icon: null },
+  { label: 'Projects',   id: 'works',   icon: null, hint: 'fresh projects, zero bugs* (*allegedly)' },
+  { label: 'Testimonials', id: 'testimonials', icon: null, hint: 'kind words from people who survived working with me' },
+  { label: 'Blogs',      id: 'blogs',   icon: null, hint: 'words words words, click a blog!' },
+  { label: 'Contact Me', id: 'contact', icon: null },
 ];
 
 // Fallback invitations, used until the Worker's AI-written ones arrive (or if
@@ -20,7 +20,7 @@ const allNavItems = [
 // generated from the actual content so it can't claim projects that aren't
 // there. Keyed by data-page-id so panels outside navItems are covered too.
 const FALLBACK_PROMPTS: Record<string, string> = {
-  home: "Hey! I'm Varun's AI — ask me anything about his work.",
+  home: "Hey! I'm Varun's AI. Ask me anything about his work.",
   about: "That's Varun's background. Want the short version, or the detail?",
   experience: 'Ask me what he actually did in any of these roles.',
   works: 'Ask me what he has been building lately.',

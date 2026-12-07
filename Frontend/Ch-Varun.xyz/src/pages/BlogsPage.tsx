@@ -53,6 +53,7 @@ export default function BlogsPage() {
       {/* View all link */}
       <div style={{ marginTop: '2.5rem', textAlign: 'center' }}>
         <Link
+          className="view-all-link"
           to="/blogs"
           style={{
             fontFamily: 'var(--font-mono)', fontSize: '0.72rem',

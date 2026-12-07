@@ -8,7 +8,6 @@ export default function TestimonialsPage({ testimonials }: { testimonials: Testi
     <div className="exp">
       <div className="head">
         <h2>Testimonials</h2>
-        <p className="sub">In their words</p>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 20, padding: '1rem 0 2rem' }}>
         {testimonials.map(t => (

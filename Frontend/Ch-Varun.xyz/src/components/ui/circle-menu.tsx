@@ -192,7 +192,7 @@ const MenuTrigger = ({
           boxShadow: 'none',
           overflow: 'visible',
         }}
-        className="rounded-full flex items-center justify-center cursor-pointer outline-none ring-0 transition-all duration-100 z-50"
+        className="rounded-full flex items-center justify-center cursor-pointer z-50"
         onClick={() => {
           if (isOpen) {
             setIsOpen(false);
@@ -313,7 +313,7 @@ const CircleMenu = ({
     >
       {/* Section-aware chat bubble — visible when menu is closed */}
       <AnimatePresence>
-        {!isOpen && (
+        {!isOpen && items[activeIndex]?.hint && (
           <motion.div
             key="bubble-wrap"
             initial={{ opacity: 0, scale: 0.6, y: 8 }}
@@ -345,7 +345,7 @@ const CircleMenu = ({
                 transition={{ duration: 0.22 }}
                 style={{ display: 'block' }}
               >
-                {items[activeIndex]?.hint ?? 'Menu'}
+                {items[activeIndex]?.hint}
               </motion.span>
             </AnimatePresence>
             {/* Tail pointing right toward the cat */}

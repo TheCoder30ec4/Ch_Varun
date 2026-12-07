@@ -103,7 +103,7 @@ function buildLines(canvasW: number, canvasH: number, ctx: CanvasRenderingContex
   const make = (
     l: { text: string; x: number; y: number; size: number; font: 'cursive' | 'sans'; alpha: number },
   ): CLine => {
-    const fontSize = ts(l.size);
+    const fontSize = l === LAYOUT.label ? Math.max(ts(l.size), 14) : ts(l.size);
     const fontStr  = makeFontStr(l.font, fontSize);
     return {
       text: l.text,
@@ -127,7 +127,28 @@ function buildLines(canvasW: number, canvasH: number, ctx: CanvasRenderingContex
   love.strikeX1  = tx(LAYOUT.strike.x1);
   love.strikeX2  = tx(LAYOUT.strike.x2);
 
-  const lines = [name, label, love, q1, q2];
+  let lines = [name, label, love, q1, q2];
+
+  // Narrow screens: the SVG scale makes the tagline ~5px. Re-flow it at a
+  // readable 14px, wrapped to the canvas width, one CLine per row.
+  if (canvasW < 700) {
+    const MIN = 14;
+    const font = makeFontStr('sans', MIN);
+    ctx.font = font;
+    const maxW = canvasW * 0.74;
+    const rows: string[] = [];
+    let cur = '';
+    for (const w of `${q1.text} ${q2.text}`.trim().split(/\s+/)) {
+      const next = cur ? `${cur} ${w}` : w;
+      if (cur && ctx.measureText(next).width > maxW) { rows.push(cur); cur = w; } else cur = next;
+    }
+    if (cur) rows.push(cur);
+    const wrapped = rows.map((text, i): CLine => ({
+      text, x: q1.x, y: q1.y + 14 + i * MIN * 1.5, fontSize: MIN, fontStr: font,
+      alpha: 0.7, left: 0, right: 0, top: 0, bottom: 0,
+    }));
+    lines = [name, label, love, ...wrapped];
+  }
 
   // Measure bounding boxes
   lines.forEach((cl) => {

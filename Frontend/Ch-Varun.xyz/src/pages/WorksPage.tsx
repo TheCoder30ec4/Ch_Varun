@@ -53,6 +53,7 @@ export default function WorksPage() {
       {/* Footer */}
       <div style={{ marginTop: '4rem', textAlign: 'center', paddingBottom: '2rem' }}>
         <a 
+          className="works-github-link"
           href="https://github.com/thecoder30ec4" 
           target="_blank" 
           rel="noopener noreferrer"
