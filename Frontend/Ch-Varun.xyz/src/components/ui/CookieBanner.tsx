@@ -1,16 +1,12 @@
 // Consent gate for analytics. Nothing is tracked until the visitor accepts —
 // see lib/analytics.ts, which no-ops while consent is absent or denied.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { flushPending, getConsent, setConsent } from '../../lib/analytics';
 
 export default function CookieBanner() {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    // Only ask if they haven't already decided.
-    if (getConsent() === null) setVisible(true);
-  }, []);
+  // Only ask if they haven't already decided (localStorage read, client-only SPA).
+  const [visible, setVisible] = useState(() => getConsent() === null);
 
   if (!visible) return null;
 

@@ -4,6 +4,7 @@ import { useBlog, useBlogs } from '../lib/content';
 import MarkdownContent from '../components/ui/MarkdownContent';
 
 function setMeta(property: string, content: string) {
+  if (!content.trim()) return; // never overwrite a tag with an empty value
   let el = document.querySelector<HTMLMetaElement>(`meta[property="${property}"],meta[name="${property}"]`);
   if (!el) {
     el = document.createElement('meta');
@@ -117,23 +118,25 @@ export default function BlogDetailPage() {
     schemaRef.current = script;
 
     return () => {
-      // Restore defaults on unmount
-      document.title = 'Varun Chaduvula (Ch Varun) | AI Engineer & Software Developer — Hyderabad';
-      setMeta('og:title', 'Varun Chaduvula (Ch Varun) — AI Engineer & Software Developer');
-      setMeta('og:description', 'AI Engineer building LLM-powered apps, ML pipelines, and cloud systems. Based in Hyderabad, India.');
-      setMeta('og:image', 'https://ch-varun.xyz/preview.png');
-      setMeta('og:type', 'profile');
-      setMeta('og:url', 'https://ch-varun.xyz');
-      setMeta('twitter:title', 'Varun Chaduvula (Ch Varun) — AI Engineer & Software Developer');
-      setMeta('twitter:description', 'AI Engineer building LLM-powered apps, ML pipelines, and cloud systems.');
-      setMeta('twitter:image', 'https://ch-varun.xyz/preview.png');
-      const canonical2 = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-      if (canonical2) canonical2.setAttribute('href', 'https://ch-varun.xyz/');
-      // Remove injected tag metas and schema
+      // Per-run cleanup: only what this run injected. Defaults are restored on unmount below.
       document.querySelectorAll('meta[data-blog-tag]').forEach(el => el.remove());
       if (schemaRef.current) { schemaRef.current.remove(); schemaRef.current = null; }
     };
   }, [blog]);
+
+  // Restore the homepage head once, when leaving the article.
+  useEffect(() => () => {
+    document.title = 'Varun Chaduvula (Ch Varun) | AI Engineer & Software Developer — Hyderabad';
+    setMeta('og:title', 'Varun Chaduvula (Ch Varun) — AI Engineer & Software Developer');
+    setMeta('og:description', 'AI Engineer building LLM-powered apps, ML pipelines, and cloud systems. Based in Hyderabad, India.');
+    setMeta('og:image', 'https://ch-varun.xyz/preview.png');
+    setMeta('og:type', 'profile');
+    setMeta('og:url', 'https://ch-varun.xyz');
+    setMeta('twitter:title', 'Varun Chaduvula (Ch Varun) — AI Engineer & Software Developer');
+    setMeta('twitter:description', 'AI Engineer building LLM-powered apps, ML pipelines, and cloud systems.');
+    setMeta('twitter:image', 'https://ch-varun.xyz/preview.png');
+    document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.setAttribute('href', 'https://ch-varun.xyz/');
+  }, []);
 
   useEffect(() => {
     const id = 'linkedin-badge-script';
@@ -351,7 +354,7 @@ export default function BlogDetailPage() {
               data-vanity="ch-varun"
               data-version="v1"
             >
-              <a className="badge-base__link LI-simple-link" href="https://in.linkedin.com/in/ch-varun?trk=profile-badge" target="_blank" rel="noreferrer">Varun Ch</a>
+              <a className="badge-base__link LI-simple-link" href="https://www.linkedin.com/in/ch-varun/" target="_blank" rel="noreferrer">Varun Ch</a>
             </div>
           </div>
           <div className="bd-socials">

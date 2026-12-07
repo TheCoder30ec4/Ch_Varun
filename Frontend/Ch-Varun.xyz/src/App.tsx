@@ -1,10 +1,11 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import SiteLayout from './components/ui/demo'
 import HomePage from './pages/HomePage'
 import ProtectedRoute from './components/ProtectedRoute'
 import MaintenanceScreen from './components/ui/MaintenanceScreen'
 import CookieBanner from './components/ui/CookieBanner'
+import NotFound from './components/ui/not-found'
 import { useSiteSettings } from './lib/content'
 import { trackPageView } from './lib/analytics'
 
@@ -134,9 +135,8 @@ function App() {
           </Route>
         </Route>
 
-        {/* No match: the SPA rewrite serves index.html for every path, so
-            without this a typo or dead link renders a blank page. */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* No match: the SPA rewrite serves index.html for every path. */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
 
       {isChatOpen && (

@@ -16,8 +16,6 @@ import worldTopo from 'world-atlas/countries-110m.json';
 import type { GeoPoint } from '../../lib/api';
 import { flag, labelFor, metaFor } from './countryMeta';
 
-export { labelFor };
-
 const W = 900;
 const H = 460;
 

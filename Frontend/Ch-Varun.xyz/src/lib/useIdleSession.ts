@@ -17,10 +17,11 @@ const ACTIVITY_EVENTS = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchst
 
 export function useIdleSession() {
   const navigate = useNavigate();
-  const lastActivity = useRef(Date.now());
+  const lastActivity = useRef(0);
   const refreshing = useRef(false);
 
   useEffect(() => {
+    lastActivity.current = Date.now();
     const markActive = () => { lastActivity.current = Date.now(); };
     ACTIVITY_EVENTS.forEach(e => window.addEventListener(e, markActive, { passive: true }));
 

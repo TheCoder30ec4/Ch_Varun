@@ -32,13 +32,19 @@ export default function ManageExperience() {
 
   const reauth = (msg: string) => { if (msg.includes('session expired')) { logout(); navigate('/admin/login'); } };
 
-  const load = async () => {
-    setLoading(true); setError('');
-    try { setExps(await api.experiences.list()); }
-    catch (err) { const m = errMessage(err); setError(m); reauth(m); }
-    finally { setLoading(false); }
-  };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    let alive = true;
+    api.experiences.list()
+      .then(rows => { if (alive) setExps(rows); })
+      .catch(err => {
+        if (!alive) return;
+        const m = errMessage(err);
+        setError(m);
+        if (m.includes('session expired')) { logout(); navigate('/admin/login'); }
+      })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [navigate]);
 
   const openAdd = () => { setEditTarget(null); setIsOpen(true); };
   const openEdit = (e: Experience) => { setEditTarget(e); setIsOpen(true); };

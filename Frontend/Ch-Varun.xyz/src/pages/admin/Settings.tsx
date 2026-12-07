@@ -175,7 +175,7 @@ export default function Settings() {
               </div>
               <div style={{ marginBottom: 18 }}>
                 <label style={lbl}>Email Address</label>
-                <input value={ADMIN_EMAIL} disabled style={{ ...inp, color: 'rgba(255,255,255,0.3)', cursor: 'not-allowed' }} />
+                <input value={ADMIN_EMAIL || 'Set at login'} disabled style={{ ...inp, color: 'rgba(255,255,255,0.3)', cursor: 'not-allowed' }} />
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 <SaveButton busy={busy === 'profile'} label="Save Profile" />

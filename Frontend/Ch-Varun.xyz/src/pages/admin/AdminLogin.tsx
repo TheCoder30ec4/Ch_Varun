@@ -92,7 +92,7 @@ export default function AdminLogin() {
                     type="email"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
-                    placeholder="varun30ec4@gmail.com"
+                    placeholder="you@example.com"
                     required
                     autoComplete="email"
                     style={{

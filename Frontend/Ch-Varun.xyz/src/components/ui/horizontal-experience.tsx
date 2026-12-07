@@ -1,4 +1,4 @@
-import { type RefObject, useRef, useEffect, useState } from 'react';
+import { type RefObject, useCallback, useRef, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 export interface ExperienceProject {
@@ -55,7 +55,9 @@ export function HorizontalExperience({ experiences, itemRefs }: HorizontalExperi
   const [triggered, setTriggered] = useState(false);
   const navigate = useNavigate();
 
-  const measure = () => {
+  const rowCount = Math.ceil(experiences.length / COLS);
+
+  const measure = useCallback(() => {
     const container = containerRef.current;
     if (!container) return;
     const cRect = container.getBoundingClientRect();
@@ -64,14 +66,14 @@ export function HorizontalExperience({ experiences, itemRefs }: HorizontalExperi
 
     const rowTops: number[] = [];
     const rowHeights: number[] = [];
-    rows.forEach((_, ri) => {
+    for (let ri = 0; ri < rowCount; ri++) {
       const el = cardRefs.current[ri * COLS];
       if (el) {
         const r = el.getBoundingClientRect();
         rowTops.push(r.top - cRect.top);
         rowHeights.push(r.height);
       }
-    });
+    }
     if (rowTops.length === 0) return;
 
     const totalH = rowTops[rowTops.length - 1] + rowHeights[rowHeights.length - 1];
@@ -105,15 +107,18 @@ export function HorizontalExperience({ experiences, itemRefs }: HorizontalExperi
 
     setSvg({ pathD: d, totalLen: 0, w: W, h: totalH, dots });
     setTriggered(true);
-  };
+  }, [rowCount]);
 
   // Compute tFrac after pathD changes
+  const pathD = svg?.pathD;
   useEffect(() => {
-    if (!svg || !pathRef.current) return;
+    if (!pathD || !pathRef.current) return;
     const pathEl = pathRef.current;
     const totalLen = pathEl.getTotalLength();
     if (totalLen === 0) return;
-    const dots = svg.dots.map(dp => {
+    // getTotalLength only exists once the path is committed to the DOM, so this
+    // measurement can't be derived during render.
+    setSvg(prev => prev && ({ ...prev, totalLen, dots: prev.dots.map(dp => {
       let best = 0, bestDist = Infinity;
       for (let s = 0; s <= 400; s++) {
         const len = (s / 400) * totalLen;
@@ -122,9 +127,8 @@ export function HorizontalExperience({ experiences, itemRefs }: HorizontalExperi
         if (dist < bestDist) { bestDist = dist; best = len; }
       }
       return { ...dp, tFrac: best / totalLen };
-    });
-    setSvg(prev => prev ? { ...prev, totalLen, dots } : prev);
-  }, [svg?.pathD]);
+    }) }));
+  }, [pathD]);
 
   // Intersection observer — fires animation on scroll into view
   useEffect(() => {
@@ -139,17 +143,21 @@ export function HorizontalExperience({ experiences, itemRefs }: HorizontalExperi
   }, []);
 
   // Dot lighting animation — depends on triggered
+  const svgDots = svg?.dots;
+  const totalLen = svg?.totalLen ?? 0;
+  const expCount = experiences.length;
   useEffect(() => {
-    if (!svg || svg.totalLen === 0 || !triggered) return;
-    const newLit = new Array(experiences.length).fill(false);
-    setLitDots([...newLit]);
+    if (!svgDots || totalLen === 0 || !triggered) return;
+    const newLit: boolean[] = new Array(expCount).fill(false);
+    let first = true;
     let start: number | null = null;
     let raf: number;
     const tick = (ts: number) => {
       if (!start) start = ts;
       const progress = Math.min((ts - start) / DURATION, 1);
-      let changed = false;
-      svg.dots.forEach((dp, i) => {
+      let changed = first;
+      first = false;
+      svgDots.forEach((dp, i) => {
         if (!newLit[i] && dp.tFrac <= progress) { newLit[i] = true; changed = true; }
       });
       if (changed) setLitDots([...newLit]);
@@ -157,7 +165,7 @@ export function HorizontalExperience({ experiences, itemRefs }: HorizontalExperi
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [svg?.totalLen, svg?.pathD, triggered]); // triggered in deps so it fires when scroll happens
+  }, [svgDots, totalLen, triggered, expCount]);
 
   // Measure on mount + resize
   useEffect(() => {
@@ -165,7 +173,7 @@ export function HorizontalExperience({ experiences, itemRefs }: HorizontalExperi
     const ro = new ResizeObserver(() => measure());
     if (containerRef.current) ro.observe(containerRef.current);
     return () => { cancelAnimationFrame(id); ro.disconnect(); };
-  }, []);
+  }, [measure]);
 
 
   let flatIndex = 0;

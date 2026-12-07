@@ -236,7 +236,7 @@ export default function RabbitPet({ stageRef, targets, onPositionChange }: Rabbi
   // Mirror platforms into a ref so the animation loop can read the latest
   // values without re-running its useEffect (which would teleport the rabbit
   // back to platform[0] every time the bio text reflows).
-  platformsRef.current = platforms;
+  useEffect(() => { platformsRef.current = platforms; }, [platforms]);
 
   // Apply a translate directly to the rabbit element. We bypass React state
   // here — driving the transform from setState every frame can stutter or, in
@@ -322,7 +322,7 @@ export default function RabbitPet({ stageRef, targets, onPositionChange }: Rabbi
     window.addEventListener('resize', measure);
 
     // Re-measure once fonts settle (display & cursive fonts in this project load late).
-    const fontsReady = (document as any).fonts?.ready;
+    const fontsReady = document.fonts?.ready;
     if (fontsReady && typeof fontsReady.then === 'function') {
       fontsReady.then(measure);
     }
@@ -369,7 +369,7 @@ useEffect(() => {
   const banned = new Set(recent.slice(-banSize));
   banned.add(lastIndex);
 
-  let candidates: number[] = [];
+  const candidates: number[] = [];
 
   for (let i = 0; i < current.length; i++) {
     if (i === from) continue;

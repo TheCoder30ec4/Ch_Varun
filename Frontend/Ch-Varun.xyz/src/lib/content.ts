@@ -9,6 +9,7 @@
 // `.length` would make deleting the last item impossible to reflect, silently
 // resurrecting placeholder content on the live site.
 import { useEffect, useState } from 'react';
+import * as Sentry from '@sentry/react';
 import { api, type Blog as ApiBlog, type CacheSnapshot, type Experience as ApiExperience, type SectionTaglines, type SiteSettings, type Work as ApiWork } from './api';
 import { blogs as staticBlogs, type Blog as PublicBlog } from '../data/blogs';
 import { experiences as staticExperiences } from '../data/experiences';
@@ -121,25 +122,21 @@ export function useBlogs() {
 export function useBlog(slug: string | undefined) {
   const fallback = staticBlogs.find(blog => blog.slug === slug);
   const [blog, setBlog] = useState<PublicBlog | undefined>(fallback);
-  const [loading, setLoading] = useState(Boolean(slug));
+  const [settledSlug, setSettledSlug] = useState<string | undefined>();
 
   useEffect(() => {
-    if (!slug) {
-      setLoading(false);
-      return;
-    }
-
+    if (!slug) return;
     let alive = true;
-    setLoading(true);
     getSnapshot()
       .then(snap => {
         const row = snap.blogs.find(b => b.slug === slug);
         if (alive && row && row.published) setBlog(mapBlog(row));
       })
       .catch(() => { /* keep bundled fallback */ })
-      .finally(() => { if (alive) setLoading(false); });
+      .finally(() => { if (alive) setSettledSlug(slug); });
     return () => { alive = false; };
   }, [slug]);
+  const loading = Boolean(slug) && settledSlug !== slug;
 
   return { blog, loading };
 }
@@ -161,25 +158,21 @@ export function useExperiences() {
 export function useExperience(slug: string | undefined) {
   const fallback = staticExperiences.find(experience => experience.slug === slug);
   const [experience, setExperience] = useState<ExperienceItem | undefined>(fallback);
-  const [loading, setLoading] = useState(Boolean(slug));
+  const [settledSlug, setSettledSlug] = useState<string | undefined>();
 
   useEffect(() => {
-    if (!slug) {
-      setLoading(false);
-      return;
-    }
-
+    if (!slug) return;
     let alive = true;
-    setLoading(true);
     getSnapshot()
       .then(snap => {
         const row = snap.experiences.find(e => e.slug === slug);
         if (alive && row) setExperience(mapExperience(row));
       })
       .catch(() => { /* keep bundled fallback */ })
-      .finally(() => { if (alive) setLoading(false); });
+      .finally(() => { if (alive) setSettledSlug(slug); });
     return () => { alive = false; };
   }, [slug]);
+  const loading = Boolean(slug) && settledSlug !== slug;
 
   return { experience, loading };
 }
@@ -276,7 +269,7 @@ export function useSiteSettings() {
     let alive = true;
     getSnapshot()
       .then(snap => { if (alive) setSettings(snap.settings); })
-      .catch(() => { /* no fallback — maintenance mode just stays off */ })
+      .catch((err) => { Sentry.captureException(err); /* no fallback: maintenance mode just stays off */ })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, []);
