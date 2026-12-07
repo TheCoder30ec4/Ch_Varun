@@ -34,6 +34,7 @@ export default function AdminLogin() {
 
   return (
     <>
+      <title>Admin | Ch Varun</title>
       <Suspense fallback={null}><LiquidGradient asBackground /></Suspense>
 
       <div style={{
