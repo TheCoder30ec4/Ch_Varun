@@ -1,7 +1,7 @@
 """Analytics endpoints: public page-view ingest + admin dashboard summary."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from app.config import settings as cfg
@@ -14,6 +14,7 @@ from app.schemas.analytics import (
     VisitorLog,
 )
 from app.services import analytics_service
+from app.services.rate_limit import rate_limit
 from app.services.auth_service import require_admin
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
@@ -22,7 +23,11 @@ router = APIRouter(prefix="/analytics", tags=["analytics"])
 _client_ip = analytics_service.client_ip
 
 
-@router.post("/collect", status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/collect",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(rate_limit("collect", 60, 60))],
+)
 def collect(body: PageViewIn, request: Request, db: Session = Depends(get_db)) -> dict:
     """Record a page view. Called from the public site — no auth.
 
@@ -43,7 +48,7 @@ def collect(body: PageViewIn, request: Request, db: Session = Depends(get_db)) -
 
 @router.get("/summary", response_model=AnalyticsSummary)
 def summary(
-    days: int = 30, db: Session = Depends(get_db), _: str = Depends(require_admin)
+    days: int = Query(30, ge=1, le=365), db: Session = Depends(get_db), _: str = Depends(require_admin)
 ) -> AnalyticsSummary:
     """Aggregate stats for the admin dashboard over the last `days` days."""
     return analytics_service.summarize(db, days)
@@ -51,7 +56,7 @@ def summary(
 
 @router.get("/visits", response_model=list[VisitorLog])
 def visits(
-    days: int = 30,
+    days: int = Query(30, ge=1, le=365),
     ip: str | None = None,
     country: str | None = None,
     city: str | None = None,
@@ -83,7 +88,7 @@ def log_chat(body: ChatLogIn, request: Request, db: Session = Depends(get_db)) -
 
 @router.get("/chats", response_model=list[ChatMessageOut])
 def chats(
-    days: int = 30,
+    days: int = Query(30, ge=1, le=365),
     ip: str | None = None,
     session_id: str | None = None,
     limit: int = 200,

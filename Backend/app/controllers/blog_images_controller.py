@@ -26,7 +26,7 @@ async def upload_image(
             "Video uploads are not allowed. Embed a YouTube, Vimeo, or direct video link instead.",
         )
 
-    data = await file.read()
+    data = await storage_service.read_limited(file, storage_service.MAX_IMAGE_BYTES, "Image")
     ext = storage_service.validate_image(ctype, data)
     url = storage_service.upload(data, ext, ctype, prefix="blog-content")
 

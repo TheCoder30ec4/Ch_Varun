@@ -11,7 +11,7 @@ from app.database.core import get_db
 from app.models.tables import Blog
 from app.schemas.content import BlogCreate, BlogOut, BlogUpdate
 from app.services import content_service, storage_service
-from app.services.auth_service import require_admin
+from app.services.auth_service import optional_admin, require_admin
 
 router = APIRouter(prefix="/blogs", tags=["blogs"])
 
@@ -20,7 +20,10 @@ router = APIRouter(prefix="/blogs", tags=["blogs"])
 def list_blogs(
     include_drafts: bool = Query(False, description="Include unpublished posts"),
     db: Session = Depends(get_db),
+    is_admin: bool = Depends(optional_admin),
 ):
+    if include_drafts and not is_admin:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Admin token required for drafts")
     stmt = select(Blog).order_by(Blog.date_published.desc().nullslast(), Blog.created_at.desc())
     if not include_drafts:
         stmt = stmt.where(Blog.published.is_(True))
@@ -28,11 +31,14 @@ def list_blogs(
 
 
 @router.get("/{slug}", response_model=BlogOut)
-def get_blog(slug: str, db: Session = Depends(get_db)):
+def get_blog(slug: str, db: Session = Depends(get_db), is_admin: bool = Depends(optional_admin)):
     try:
-        return content_service.get_by_slug(db, Blog, slug)
+        blog = content_service.get_by_slug(db, Blog, slug)
     except content_service.NotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Blog not found")
+    if not blog.published and not is_admin:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Blog not found")
+    return blog
 
 
 @router.post("", response_model=BlogOut, status_code=status.HTTP_201_CREATED)
@@ -73,7 +79,7 @@ async def upload_image(
     blog_id: uuid.UUID, file: UploadFile = File(...),
     db: Session = Depends(get_db), _: str = Depends(require_admin),
 ):
-    data = await file.read()
+    data = await storage_service.read_limited(file, storage_service.MAX_IMAGE_BYTES, "Image")
     ext = storage_service.validate_image(file.content_type, data)
     try:
         blog = content_service.get_by_id(db, Blog, blog_id)

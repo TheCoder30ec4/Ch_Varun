@@ -4,23 +4,23 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class PageViewIn(BaseModel):
-    path: str
-    referrer: str | None = None
-    country: str | None = None
-    session_id: str | None = None
-    duration_ms: int | None = None
+    path: str = Field(max_length=2048)
+    referrer: str | None = Field(default=None, max_length=2048)
+    country: str | None = Field(default=None, max_length=100)
+    session_id: str | None = Field(default=None, max_length=128)
+    duration_ms: int | None = Field(default=None, ge=0, le=86_400_000)
     # Geo/network resolved by the Cloudflare Worker and forwarded by the client.
     # Client-supplied, so treat as untrusted hints — the IP is re-derived from
     # the request itself where the proxy provides it.
-    ip: str | None = None
-    city: str | None = None
-    region: str | None = None
-    timezone: str | None = None
-    isp: str | None = None
+    ip: str | None = Field(default=None, max_length=45)
+    city: str | None = Field(default=None, max_length=100)
+    region: str | None = Field(default=None, max_length=100)
+    timezone: str | None = Field(default=None, max_length=64)
+    isp: str | None = Field(default=None, max_length=200)
 
 
 class StatCard(BaseModel):

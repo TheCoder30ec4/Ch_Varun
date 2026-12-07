@@ -56,10 +56,32 @@ Reads (`GET`) are public. Writes require the JWT.
 | Blogs      | `GET /blogs`, `/{slug}`        | `POST` · `PUT /{id}` · `DELETE /{id}`    |
 | Analytics  | `POST /analytics/collect`      | `GET /analytics/summary`                 |
 
+## Tests
+
+Tests need Postgres with pgvector. Throwaway container on port 55432:
+
+```bash
+docker run -d --name orch-pgtest -e POSTGRES_USER=portfolio -e POSTGRES_PASSWORD=portfolio \
+  -e POSTGRES_DB=portfolio -p 55432:5432 pgvector/pgvector:pg16
+DATABASE_URL=postgresql+psycopg://portfolio:portfolio@localhost:55432/portfolio uv run pytest -q
+```
+
+The suite creates and uses a separate `portfolio_test` database.
+
 ## Configuration
 
 See `.env.example`. Key vars: `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_TOTP_SECRET`,
-`JWT_SECRET`, and `CORS_ORIGINS`.
+`JWT_SECRET`, `CORS_ORIGINS`, and `ENV`.
+
+`ENV=production` makes startup fail unless `JWT_SECRET` is non-default and at
+least 32 characters and `ADMIN_TOTP_SECRET` is set. `ADMIN_EMAIL` has no default.
+
+Sitemaps are not written to disk (`SITEMAP_DIR` is gone); they are rendered from
+the DB. `POST /settings/sitemap/regenerate` only pings IndexNow and returns
+`{"indexnow": "sent" | "skipped"}`.
+
+Rate limits (per client IP, in-memory, per process): `POST /auth/login` 5/min,
+`POST /contact` 3/10 min, `POST /analytics/collect` 60/min; 429 when exceeded.
 
 ### Removing old vector data
 

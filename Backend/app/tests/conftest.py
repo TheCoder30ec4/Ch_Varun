@@ -16,10 +16,12 @@ import pytest
 # A fixed TOTP secret so tests can generate valid codes. Set BEFORE importing the
 # app so settings picks it up.
 TEST_TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
-ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "varun30ec4@gmail.com")
+ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@example.com")
 
 os.environ["ADMIN_TOTP_SECRET"] = TEST_TOTP_SECRET
 os.environ["ADMIN_EMAIL"] = ADMIN_EMAIL
+os.environ["SMTP_HOST"] = "smtp.test.invalid"
+os.environ["SMTP_FROM_EMAIL"] = "noreply@example.com"
 os.environ["JWT_SECRET"] = "test-secret-key-for-tests-only"
 
 # Point the app at a separate test database on the same server.
@@ -55,6 +57,15 @@ def _db_schema():
     init_db()  # creates the vector extension + all tables
     yield
     Base.metadata.drop_all(bind=engine)
+
+
+@pytest.fixture(autouse=True)
+def _reset_limits():
+    from app.services import auth_service, rate_limit
+
+    rate_limit.reset()
+    auth_service.reset_totp_replay()
+    yield
 
 
 @pytest.fixture(autouse=True)

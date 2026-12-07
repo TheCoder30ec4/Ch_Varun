@@ -30,7 +30,7 @@ async def upload_photo(
     db: Session = Depends(get_db),
     _: str = Depends(require_admin),
 ):
-    data = await file.read()
+    data = await storage_service.read_limited(file, storage_service.MAX_IMAGE_BYTES, "Image")
     ext = storage_service.validate_image(file.content_type, data)
 
     row = about_service.get_about(db)

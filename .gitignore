@@ -84,3 +84,5 @@ test-pretext.mjs
 
 
 Backend/app/.env
+# Uploaded files (resume etc.)
+Backend/uploads/

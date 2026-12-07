@@ -18,7 +18,7 @@ def test_drafts_hidden_by_default(client, auth_headers):
     public = client.get("/blogs").json()
     assert {b["slug"] for b in public} == {"scaling-ai"}
 
-    with_drafts = client.get("/blogs", params={"include_drafts": True}).json()
+    with_drafts = client.get("/blogs", params={"include_drafts": True}, headers=auth_headers).json()
     assert {b["slug"] for b in with_drafts} == {"scaling-ai", "draft-post"}
 
 
