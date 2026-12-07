@@ -12,8 +12,8 @@ export default function HomePage() {
   return (
     <section className="home">
       <h1 className="sr-only">
-        {name}{tagline ? ` — ${tagline}` : ' — AI Engineer & Developer'}
-        {location ? ` · ${location}` : ''}
+        {name}{tagline ? `, ${tagline}` : ', AI Engineer & Developer'}
+        {location ? `, ${location}` : ''}
       </h1>
 
       <div className="hero-stage" aria-label="Pong hero">
@@ -49,7 +49,7 @@ export default function HomePage() {
       </nav>
 
       {/* Scroll cue */}
-      <div className="scroll-cue" aria-hidden="true">scroll · explore</div>
+      <div className="scroll-cue" aria-hidden="true">Scroll to explore</div>
 
     </section>
   );

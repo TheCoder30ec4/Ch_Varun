@@ -45,14 +45,14 @@ export default function BlogsListPage() {
         .bll-count {
           font-family: var(--font-mono); font-size: 0.7rem;
           letter-spacing: 0.1em; text-transform: uppercase;
-          color: rgba(255,255,255,0.3); display: block; margin-bottom: 0.4rem;
+          color: rgba(255,255,255,0.6); display: block; margin-bottom: 0.4rem;
         }
         .bll-filters { display: flex; gap: 0.5rem; flex-wrap: wrap; }
         .bll-filter-btn {
           font-family: var(--font-mono); font-size: 0.7rem;
           letter-spacing: 0.08em; text-transform: uppercase;
           background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
-          color: rgba(255,255,255,0.45); padding: 0.4rem 0.9rem; border-radius: 100px;
+          color: rgba(255,255,255,0.6); padding: 0.4rem 0.9rem; border-radius: 100px;
           cursor: pointer; transition: all 0.18s;
         }
         .bll-filter-btn:hover { background: rgba(255,255,255,0.09); color: rgba(255,255,255,0.8); }
@@ -92,7 +92,7 @@ export default function BlogsListPage() {
           font-family: var(--font-mono); font-size: 0.6rem;
           letter-spacing: 0.08em; text-transform: uppercase;
           background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
-          padding: 0.2rem 0.5rem; border-radius: 100px; color: rgba(255,255,255,0.4);
+          padding: 0.2rem 0.5rem; border-radius: 100px; color: rgba(255,255,255,0.6);
         }
         .bll-card-title {
           font-family: var(--font-display); font-size: 1.05rem;
@@ -105,7 +105,7 @@ export default function BlogsListPage() {
         }
         .bll-card-arrow {
           font-family: var(--font-mono); font-size: 0.7rem;
-          color: rgba(255,255,255,0.2); letter-spacing: 0.05em;
+          color: rgba(255,255,255,0.6); letter-spacing: 0.05em;
           transition: color 0.2s, transform 0.2s; display: inline-block;
         }
         .bll-card:hover .bll-card-arrow { color: rgba(255,255,255,0.6); transform: translateX(4px); }

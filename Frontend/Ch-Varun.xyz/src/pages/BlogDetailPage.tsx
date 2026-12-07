@@ -158,8 +158,8 @@ export default function BlogDetailPage() {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--color-bg, #0a0a0a)' }}>
         <div style={{ textAlign: 'center' }}>
-          <p style={{ fontFamily: 'var(--font-mono)', color: 'rgba(255,255,255,0.3)', fontSize: '0.8rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Blog not found</p>
-          <button onClick={() => navigate(-1)} style={{ marginTop: '1rem', background: 'none', border: 'none', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>← Go back</button>
+          <p style={{ fontFamily: 'var(--font-mono)', color: 'rgba(255,255,255,0.6)', fontSize: '0.8rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Blog not found</p>
+          <button className="go-back" onClick={() => navigate(-1)} style={{ marginTop: '1rem', background: 'none', border: 'none', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>← Go back</button>
         </div>
       </div>
     );
@@ -208,8 +208,8 @@ export default function BlogDetailPage() {
           background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
           padding: 0.25rem 0.6rem; border-radius: 100px; color: rgba(255,255,255,0.6);
         }
-        .bd-meta-dot { color: rgba(255,255,255,0.2); font-size: 0.6rem; }
-        .bd-meta-text { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; color: rgba(255,255,255,0.4); }
+        .bd-meta-dot { color: rgba(255,255,255,0.6); font-size: 0.6rem; }
+        .bd-meta-text { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; color: rgba(255,255,255,0.6); }
 
         .bd-title {
           font-family: var(--font-display);
@@ -289,7 +289,7 @@ export default function BlogDetailPage() {
         .bd-related-label {
           font-family: var(--font-mono); font-size: 0.68rem;
           letter-spacing: 0.14em; text-transform: uppercase;
-          color: rgba(255,255,255,0.25); margin-bottom: 1.25rem;
+          color: rgba(255,255,255,0.6); margin-bottom: 1.25rem;
           margin-top: 3rem; padding-top: 2.5rem;
           border-top: 1px solid rgba(255,255,255,0.06);
         }
@@ -308,7 +308,7 @@ export default function BlogDetailPage() {
           opacity: 0.7; transition: opacity 0.2s;
         }
         .bd-related-card:hover .bd-related-thumb { opacity: 0.9; }
-        .bd-related-meta { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.3); margin-bottom: 0.5rem; }
+        .bd-related-meta { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.6); margin-bottom: 0.5rem; }
         .bd-related-title { font-family: var(--font-display); font-size: 1rem; color: rgba(255,255,255,0.8); font-weight: 400; line-height: 1.3; }
 
         @media (max-width: 640px) {

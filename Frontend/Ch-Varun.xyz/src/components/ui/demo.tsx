@@ -1,19 +1,18 @@
 import { useRef, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Home, User, Briefcase, Code2, BookOpen, Mail, Quote } from 'lucide-react';
 import { CircleMenu } from './circle-menu';
 import { resolveUrl } from '../../lib/api';
 import { useSiteSettings, useTaglines } from '../../lib/content';
 import { trackPageView } from '../../lib/analytics';
 
 const allNavItems = [
-  { label: 'Home',       id: 'home',    icon: <Home size={16} /> },
-  { label: 'About Me',   id: 'about',   icon: <User size={16} /> },
-  { label: 'Experience', id: 'experience', icon: <Briefcase size={16} /> },
-  { label: 'Projects',   id: 'works',   icon: <Code2 size={16} /> },
-  { label: 'Testimonials', id: 'testimonials', icon: <Quote size={16} /> },
-  { label: 'Blogs',      id: 'blogs',   icon: <BookOpen size={16} /> },
-  { label: 'Contact Me', id: 'contact', icon: <Mail size={16} /> },
+  { label: 'Home',       id: 'home',    icon: null, hint: 'psst.. click me' },
+  { label: 'About Me',   id: 'about',   icon: null },
+  { label: 'Experience', id: 'experience', icon: null },
+  { label: 'Projects',   id: 'works',   icon: null, hint: 'fresh projects, zero bugs* (*allegedly)' },
+  { label: 'Testimonials', id: 'testimonials', icon: null, hint: 'kind words from people who survived working with me' },
+  { label: 'Blogs',      id: 'blogs',   icon: null, hint: 'words words words, click a blog!' },
+  { label: 'Contact Me', id: 'contact', icon: null },
 ];
 
 // Fallback invitations, used until the Worker's AI-written ones arrive (or if
@@ -21,7 +20,7 @@ const allNavItems = [
 // generated from the actual content so it can't claim projects that aren't
 // there. Keyed by data-page-id so panels outside navItems are covered too.
 const FALLBACK_PROMPTS: Record<string, string> = {
-  home: "Hey! I'm Varun's AI — ask me anything about his work.",
+  home: "Hey! I'm Varun's AI. Ask me anything about his work.",
   about: "That's Varun's background. Want the short version, or the detail?",
   experience: 'Ask me what he actually did in any of these roles.',
   works: 'Ask me what he has been building lately.',
@@ -234,7 +233,7 @@ export default function SiteLayout({ children, onChatOpen, hasTestimonials = fal
         }}
       >
         <CircleMenu
-          items={navItems.map((n) => ({ label: n.label, icon: n.icon, href: '#' + n.id }))}
+          items={navItems.map((n, i) => ({ label: n.label, icon: String(i + 1).padStart(2, '0'), hint: n.hint, href: '#' + n.id }))}
           activeIndex={activeIdx}
           onItemClick={(idx) => scrollToPage(idx)}
         />

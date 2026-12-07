@@ -339,6 +339,7 @@ export default function RabbitPet({ stageRef, targets, onPositionChange }: Rabbi
 useEffect(() => {
   const stage = stageRef.current;
   if (!stage) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   let cancelled = false;
   let raf = 0;

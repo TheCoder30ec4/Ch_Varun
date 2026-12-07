@@ -1,5 +1,14 @@
+/* hallmark: audit-fix, existing gold/ink direction kept (Cormorant Garamond + mono), critique: blanket glass and template tells cut, type now loads */
 @import "tailwindcss";
 @import "tw-animate-css";
+
+/* Self-hosted type (OFL). latin subset, swap so text paints at once in the stack fallback. */
+@font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/CormorantGaramond-400.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/CormorantGaramond-500.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/CormorantGaramond-600.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: italic; font-weight: 400; font-display: swap; src: url("/fonts/CormorantGaramond-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/IBMPlexMono-400.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/IBMPlexMono-500.woff2") format("woff2"); }
 
 /* =====================================================================
    DESIGN SYSTEM — Ch Varun
@@ -10,9 +19,9 @@
   color-scheme: dark;
 
   /* ── Typography: Font Families ── */
-  --font-mono: "PPSupplyMono", monospace;
+  --font-mono: "PPSupplyMono", "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --font-sans: -apple-system, BlinkMacSystemFont, "San Francisco", "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Cormorant Garamond", serif;
+  --font-display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
   --font-cursive: "Snell Roundhand", "Apple Chancery", "Segoe Script", "Dancing Script", cursive;
 
   /* ── Typography: Font Sizes ── */
@@ -58,9 +67,9 @@
   --color-text-90: rgba(255, 255, 255, 0.9);
   --color-text-75: rgba(255, 255, 255, 0.75);
   --color-text-70: rgba(255, 255, 255, 0.7);
-  --color-text-50: rgba(255, 255, 255, 0.5);
-  --color-text-40: rgba(255, 255, 255, 0.4);
-  --color-text-35: rgba(255, 255, 255, 0.35);
+  --color-text-50: rgba(255, 255, 255, 0.68);
+  --color-text-40: rgba(255, 255, 255, 0.6);
+  --color-text-35: rgba(255, 255, 255, 0.55);
 
   /* ── Colors: Surfaces & Borders ── */
   --color-surface-8: rgba(255, 255, 255, 0.08);
@@ -150,7 +159,7 @@ body,
   font-family: var(--font-sans);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -404,7 +413,6 @@ body,
   border-radius: var(--radius-none);
   cursor: pointer;
   transition: background var(--ease-default), border-color var(--ease-default);
-  backdrop-filter: var(--blur-sm);
 }
 
 .liquid-cta:hover {
@@ -429,7 +437,6 @@ body,
   border-radius: var(--radius-full);
   cursor: pointer;
   transition: background var(--ease-default), color var(--ease-default);
-  backdrop-filter: var(--blur-sm);
 }
 
 .liquid-pause:hover {
@@ -524,7 +531,6 @@ body,
   padding: var(--space-3) var(--space-4);
   outline: none;
   transition: border-color var(--ease-default), background var(--ease-default);
-  backdrop-filter: var(--blur-sm);
 }
 
 .chat-page__input::placeholder {
@@ -548,7 +554,6 @@ body,
   padding: var(--space-3) var(--space-6);
   cursor: pointer;
   transition: background var(--ease-default), border-color var(--ease-default);
-  backdrop-filter: var(--blur-sm);
   white-space: nowrap;
 }
 
@@ -618,7 +623,6 @@ body,
   text-decoration: none;
   cursor: pointer;
   transition: background var(--ease-default), border-color var(--ease-default);
-  backdrop-filter: var(--blur-sm);
 }
 
 .contact-page__cta:hover {
@@ -634,19 +638,20 @@ body,
   text-align: center;
 }
 
-.notfound-page__lottie {
-  width: clamp(200px, 30vw, 320px);
-  height: clamp(200px, 30vw, 320px);
+.notfound-page__code {
+  font-family: var(--font-display);
+  font-size: clamp(6rem, 22vw, 12rem);
+  font-weight: var(--weight-normal);
+  line-height: 0.9;
+  color: var(--color-accent);
 }
 
 .notfound-page__title {
-  font-family: var(--font-cursive);
+  font-family: var(--font-display);
   font-size: var(--text-2xl);
-  font-weight: var(--weight-normal);
-  font-style: italic;
+  font-weight: var(--weight-medium);
   color: var(--color-text);
   line-height: var(--leading-tight);
-  text-shadow: var(--shadow-text-heavy);
 }
 
 .notfound-page__subtitle {
@@ -685,7 +690,6 @@ body,
   padding: var(--space-3) var(--space-8);
   cursor: pointer;
   transition: background var(--ease-default), border-color var(--ease-default);
-  backdrop-filter: var(--blur-sm);
   margin-top: var(--space-4);
   text-decoration: none;
 }
@@ -756,7 +760,6 @@ body,
   border: 1px solid var(--color-border-light);
   border-radius: 999px;
   padding: var(--space-2);
-  backdrop-filter: var(--blur-md);
   transition:
     width var(--ease-transform),
     border-radius var(--ease-transform),
@@ -1107,7 +1110,6 @@ body,
   border-radius: 999px;
   vertical-align: middle;
   background: var(--color-surface-8);
-  backdrop-filter: var(--blur-sm);
 }
 
 /* ── Impact experience (About page) ──
@@ -1202,7 +1204,6 @@ body,
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: linear-gradient(135deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02));
-  backdrop-filter: var(--blur-sm);
   aspect-ratio: 7/8;
   width: 100%;
   margin-left: auto;
@@ -1234,7 +1235,6 @@ body,
   text-transform: uppercase;
   color: var(--color-text-90);
   background: rgba(0, 0, 0, .4);
-  backdrop-filter: var(--blur-sm);
   padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid var(--color-border-light);
@@ -1263,7 +1263,6 @@ body,
 
 .fact {
   background: rgba(10, 10, 10, .55);
-  backdrop-filter: var(--blur-sm);
   padding: var(--space-5);
 }
 
@@ -1329,7 +1328,6 @@ body,
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-sm);
   background: var(--color-surface-8);
-  backdrop-filter: var(--blur-sm);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1528,7 +1526,6 @@ body,
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-lg);
   background: linear-gradient(135deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, .01));
-  backdrop-filter: var(--blur-sm);
   overflow: hidden;
   aspect-ratio: 4/3;
   position: relative;
@@ -1566,7 +1563,6 @@ body,
   padding: 4px 10px;
   border-radius: 999px;
   background: rgba(0, 0, 0, .45);
-  backdrop-filter: var(--blur-sm);
   border: 1px solid var(--color-border-light);
 }
 
@@ -1817,7 +1813,6 @@ body,
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-lg);
   background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02));
-  backdrop-filter: var(--blur-md);
   position: relative;
   overflow: hidden;
 }
@@ -2056,7 +2051,7 @@ body,
   border-radius: 999px;
   background: var(--color-surface-8);
   color: var(--color-text-75);
-  transition: all var(--ease-fast);
+  transition: background var(--ease-fast), border-color var(--ease-fast), color var(--ease-fast);
 }
 
 .suggestions button:hover {
@@ -2130,7 +2125,6 @@ body,
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface-8);
-  backdrop-filter: var(--blur-sm);
   transition: border-color var(--ease-default), background var(--ease-default);
 }
 
@@ -2156,7 +2150,6 @@ body,
   border-radius: var(--radius-md);
   overflow: hidden;
   background: rgba(0, 0, 0, .2);
-  backdrop-filter: var(--blur-sm);
 }
 
 .channel {
@@ -2195,7 +2188,6 @@ body,
   border-radius: var(--radius-lg);
   padding: var(--space-8);
   background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .01));
-  backdrop-filter: var(--blur-md);
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -2297,7 +2289,7 @@ body,
   display: inline-flex;
   gap: var(--space-2);
   align-items: center;
-  transition: all var(--ease-default);
+  transition: background var(--ease-default), border-color var(--ease-default), color var(--ease-default);
   margin-top: var(--space-2);
 }
 
@@ -2639,9 +2631,7 @@ body,
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--color-text);
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, .06);
-  animation: tb-pulse 2.4s ease-in-out infinite;
+  background: var(--color-accent);
 }
 
 @keyframes tb-pulse {
@@ -2772,7 +2762,6 @@ body,
   color: var(--color-text-50);
   border: 1px solid var(--color-border-light);
   background: var(--color-surface-8);
-  backdrop-filter: var(--blur-sm);
   transition: color var(--ease-default), border-color var(--ease-default), transform var(--ease-fast), background var(--ease-default);
   text-decoration: none;
 }
@@ -2851,7 +2840,6 @@ body,
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--color-border-light);
   background: var(--color-surface-8);
-  backdrop-filter: var(--blur-sm);
   border-radius: 999px;
   display: inline-flex;
   gap: var(--space-2);
@@ -2931,7 +2919,6 @@ body,
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-lg);
   background: linear-gradient(180deg, rgba(18, 18, 18, 0.97), rgba(10, 10, 10, 0.98));
-  backdrop-filter: blur(20px);
   overflow: hidden;
   animation: slideUp 0.3s ease;
   box-shadow:
@@ -3004,7 +2991,7 @@ body,
   color: var(--color-text-50);
   font-size: 14px;
   cursor: pointer;
-  transition: all var(--ease-default);
+  transition: background var(--ease-default), color var(--ease-default);
 }
 
 .chat-popup-close:hover {
@@ -3352,3 +3339,61 @@ body,
     display: none !important;
   }
 }
+
+
+/* =====================================================================
+   ACCESSIBILITY (design audit)
+   ===================================================================== */
+/* One visible focus ring for every control, gold on ink (~9:1). !important
+   because several inputs set outline:none and rely on a border change alone. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--color-accent) !important;
+  outline-offset: 3px;
+}
+
+/* >=44px tap targets on touch devices. */
+@media (pointer: coarse) {
+  .socials a,
+  .topbar .meta a,
+  .contact-page__cta,
+  .notfound-page__btn,
+  .chat-page__send {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .socials a { display: inline-flex; align-items: center; justify-content: center; }
+  /* Keep the 20px visible circle; only the hit area grows. */
+  .chat-bubble .chat-bubble-dismiss::before { content: ''; position: absolute; inset: -12px; }
+  .blogs .filters button,
+  .bll-filter-btn,
+  .contact-form .submit,
+  .contact-channels a,
+  .bll-back,
+  .go-back,
+  .view-all-link,
+  .works-github-link,
+  [aria-label="Cookie consent"] button {
+    min-height: 44px;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+  .socials { left: var(--space-3); gap: var(--space-2); }
+}
+
+/* Heavy motion off for visitors who ask. Pong canvas and pets check matchMedia in JS. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .scroll-snap-container { scroll-behavior: auto; }
+}
+
+/* Theme the browser parts the page did not draw; balance wrapped heads. */
+::selection { background: var(--color-accent); color: var(--color-bg); }
+h1, h2, h3 { text-wrap: balance; }

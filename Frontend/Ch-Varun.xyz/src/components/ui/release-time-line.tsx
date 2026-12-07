@@ -295,8 +295,8 @@ export default function TimeLine_01({
                   className={
                     "flex flex-col rounded-2xl border p-6 transition-all duration-300 md:col-start-2 w-full " +
                     (isActive
-                      ? "shadow-lg bg-[rgba(255,255,255,0.08)] dark:bg-[rgba(255,255,255,0.06)] backdrop-blur-md border border-[rgba(255,255,255,0.1)]"
-                      : "shadow-sm bg-[rgba(255,255,255,0.03)] dark:bg-[rgba(255,255,255,0.02)] backdrop-blur-sm border border-[rgba(255,255,255,0.04)]")
+                      ? "shadow-lg bg-[rgba(255,255,255,0.08)] dark:bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.1)]"
+                      : "shadow-sm bg-[rgba(255,255,255,0.03)] dark:bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.04)]")
                   }
                   ref={(el) => setArticleRef(el, index)}
                 >
