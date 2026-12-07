@@ -42,6 +42,8 @@ def verify_totp(code: str) -> bool:
     One step of clock drift is tolerated. The accepted timestep is remembered
     and any code from that step or an earlier one is rejected (replay).
     """
+    if not (code.isascii() and code.isdigit() and len(code) == 6):
+        return False  # compare_digest raises TypeError on non-ASCII str
     global _last_totp_step
     if not settings.admin_totp_secret:
         raise HTTPException(

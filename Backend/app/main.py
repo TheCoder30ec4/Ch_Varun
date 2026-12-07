@@ -18,6 +18,8 @@ from app.controllers import (
     contact_controller,
     experience_controller,
     settings_controller,
+    sitemap_controller,
+    testimonials_controller,
     works_controller,
 )
 
@@ -48,7 +50,7 @@ app.add_middleware(
 # Content writes must invalidate the edge cache, or the public site keeps
 # serving the old snapshot until the nightly cron. Done as middleware so every
 # write route is covered — including ones added later.
-_CACHED_PREFIXES = ("/experiences", "/works", "/blogs", "/about", "/settings")
+_CACHED_PREFIXES = ("/experiences", "/works", "/blogs", "/about", "/settings", "/testimonials")
 
 
 @app.middleware("http")
@@ -76,6 +78,8 @@ app.include_router(analytics_controller.router)
 app.include_router(settings_controller.router)
 app.include_router(about_controller.router)
 app.include_router(cache_controller.router)
+app.include_router(testimonials_controller.router)
+app.include_router(sitemap_controller.router)
 
 
 @app.get("/health", tags=["meta"])

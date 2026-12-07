@@ -119,29 +119,3 @@ def serve_llms_txt(db: Session = Depends(get_db)):
         content=llms_service.render(db),
         media_type="text/plain; charset=utf-8",
     )
-
-
-@router.get("/sitemap.xml")
-def serve_sitemap_index(db: Session = Depends(get_db)):
-    """Serve the sitemap index generated from live content.
-
-    The generator also writes into the frontend's `public/` dir, but those
-    files only reach visitors on the next build+deploy. Serving here means a
-    regenerate takes effect immediately for crawlers pointed at the API.
-    """
-    return Response(
-        content=sitemap_service.render_index(),
-        media_type="application/xml",
-    )
-
-
-@router.get("/sitemap/{name}.xml")
-def serve_sitemap_section(name: str, db: Session = Depends(get_db)):
-    """Serve one section (pages / blogs / experience) rendered from the DB."""
-    try:
-        return Response(
-            content=sitemap_service.render_section(db, name),
-            media_type="application/xml",
-        )
-    except KeyError:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown sitemap section")

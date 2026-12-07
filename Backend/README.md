@@ -54,6 +54,8 @@ Reads (`GET`) are public. Writes require the JWT.
 | Experience | `GET /experiences`, `/{slug}`  | `POST` · `PUT /{id}` · `DELETE /{id}`    |
 | Works      | `GET /works`, `/{slug}`        | `POST` · `PUT /{id}` · `DELETE /{id}`    |
 | Blogs      | `GET /blogs`, `/{slug}`        | `POST` · `PUT /{id}` · `DELETE /{id}`    |
+| Testimonials | `GET /testimonials` (published only) | `GET ?include_unpublished=true` · `POST` · `PUT /{id}` · `DELETE /{id}` |
+| Sitemap    | `GET /sitemap.xml`, `/sitemaps/{pages,blogs,experience}.xml`, `/{INDEXNOW_KEY}.txt` | `POST /settings/sitemap/regenerate` (IndexNow ping, TOTP step-up) |
 | Analytics  | `POST /analytics/collect`      | `GET /analytics/summary`                 |
 
 ## Tests
