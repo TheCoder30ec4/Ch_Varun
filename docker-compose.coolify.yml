@@ -1,0 +1,83 @@
+# Deployed as one Coolify "Docker Compose" resource. No host ports: Traefik routes by domain.
+# SERVICE_FQDN_* are Coolify magic vars: they generate/assign the domain per service and port.
+# Set the real domains in the Coolify UI (web: ch-varun.xyz, www.ch-varun.xyz; api: api.ch-varun.xyz).
+# Secrets/values are set in Coolify env; none have defaults here.
+services:
+  web:
+    build:
+      context: ./Frontend/Ch-Varun.xyz
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+        SENTRY_AUTH_TOKEN: ${SENTRY_AUTH_TOKEN:-}
+    restart: unless-stopped
+    environment:
+      - SERVICE_FQDN_WEB_80
+    depends_on:
+      - api
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  api:
+    build:
+      context: ./Backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - SERVICE_FQDN_API_8000
+      - ENV=production
+      - DATABASE_URL=postgresql+psycopg://${POSTGRES_USER:-}:${POSTGRES_PASSWORD:-}@db:5432/${POSTGRES_DB:-}
+      - JWT_SECRET=${JWT_SECRET:-}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-}
+      - ADMIN_TOTP_SECRET=${ADMIN_TOTP_SECRET:-}
+      - CORS_ORIGINS=${CORS_ORIGINS:-https://ch-varun.xyz,https://www.ch-varun.xyz}
+      - COOKIE_SECURE=${COOKIE_SECURE:-true}
+      - COOKIE_SAMESITE=${COOKIE_SAMESITE:-lax}
+      - COOKIE_DOMAIN=${COOKIE_DOMAIN:-}
+      - SITE_URL=${SITE_URL:-https://ch-varun.xyz}
+      - UPLOAD_DIR=/app/uploads
+      - CONTACT_RECIPIENT_EMAIL=${CONTACT_RECIPIENT_EMAIL:-}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-}
+      - SMTP_USERNAME=${SMTP_USERNAME:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - SMTP_FROM_EMAIL=${SMTP_FROM_EMAIL:-}
+      - SMTP_FROM_NAME=${SMTP_FROM_NAME:-}
+      - SMTP_USE_TLS=${SMTP_USE_TLS:-}
+      - SMTP_USE_SSL=${SMTP_USE_SSL:-}
+      - INDEXNOW_KEY=${INDEXNOW_KEY:-}
+    volumes:
+      - uploads:/app/uploads
+      - hf_cache:/home/app/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-}
+      - POSTGRES_DB=${POSTGRES_DB:-}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
+  uploads:
+  hf_cache:
