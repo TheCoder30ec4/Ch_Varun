@@ -42,7 +42,7 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: Backend/uv.lock
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
           key: hf-${{ runner.os }}-${{ hashFiles('Backend/uv.lock') }}
