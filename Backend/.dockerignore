@@ -1,0 +1,8 @@
+.venv
+uploads
+tests
+.env*
+__pycache__
+*.pyc
+*.pdf
+.git
