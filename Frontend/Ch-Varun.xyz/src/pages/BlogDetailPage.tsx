@@ -1,142 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useBlog, useBlogs } from '../lib/content';
 import MarkdownContent from '../components/ui/MarkdownContent';
-
-function setMeta(property: string, content: string) {
-  if (!content.trim()) return; // never overwrite a tag with an empty value
-  let el = document.querySelector<HTMLMetaElement>(`meta[property="${property}"],meta[name="${property}"]`);
-  if (!el) {
-    el = document.createElement('meta');
-    if (property.startsWith('og:') || property.startsWith('article:')) {
-      el.setAttribute('property', property);
-    } else {
-      el.setAttribute('name', property);
-    }
-    document.head.appendChild(el);
-  }
-  el.setAttribute('content', content);
-}
+import Seo from '../components/seo/Seo';
+import { blogMeta } from '../components/seo/seoData';
 
 export default function BlogDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { blog, loading } = useBlog(slug);
   const { blogs } = useBlogs();
-  const schemaRef = useRef<HTMLScriptElement | null>(null);
-
-  useEffect(() => {
-    if (!blog) return;
-
-    // Page title
-    document.title = `${blog.title} | Ch Varun — AI Engineer Blog`;
-
-    // Open Graph — per-article overrides (Discover reads these)
-    setMeta('og:title', `${blog.title} | Ch Varun`);
-    setMeta('og:description', blog.excerpt);
-    setMeta('og:image', blog.image);
-    setMeta('og:image:width', '1280');
-    setMeta('og:image:height', '720');
-    setMeta('og:image:alt', blog.title);
-    setMeta('og:url', `https://ch-varun.xyz/blog/${blog.slug}`);
-    setMeta('og:type', 'article');
-    setMeta('article:published_time', blog.datePublished);
-    setMeta('article:author', 'https://ch-varun.xyz/#person');
-    setMeta('article:section', blog.category);
-    blog.tags.forEach(tag => {
-      // append tag metas (don't dedupe — multiple article:tag is valid)
-      const el = document.createElement('meta');
-      el.setAttribute('property', 'article:tag');
-      el.setAttribute('content', tag);
-      el.setAttribute('data-blog-tag', 'true');
-      document.head.appendChild(el);
-    });
-
-    // Twitter card
-    setMeta('twitter:title', `${blog.title} | Ch Varun`);
-    setMeta('twitter:description', blog.excerpt);
-    setMeta('twitter:image', blog.image);
-    setMeta('twitter:image:alt', blog.title);
-
-    // Canonical link
-    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (!canonical) {
-      canonical = document.createElement('link');
-      canonical.setAttribute('rel', 'canonical');
-      document.head.appendChild(canonical);
-    }
-    canonical.setAttribute('href', `https://ch-varun.xyz/blog/${blog.slug}`);
-
-    // BlogPosting JSON-LD for Google Discover / rich results
-    const schema = {
-      '@context': 'https://schema.org',
-      '@type': 'BlogPosting',
-      '@id': `https://ch-varun.xyz/blog/${blog.slug}`,
-      headline: blog.title,
-      description: blog.excerpt,
-      image: {
-        '@type': 'ImageObject',
-        url: blog.image,
-        width: 1280,
-        height: 720,
-      },
-      datePublished: blog.datePublished,
-      dateModified: blog.datePublished,
-      author: {
-        '@type': 'Person',
-        '@id': 'https://ch-varun.xyz/#person',
-        name: 'Varun Chaduvula',
-        url: 'https://ch-varun.xyz',
-      },
-      publisher: {
-        '@type': 'Person',
-        '@id': 'https://ch-varun.xyz/#person',
-        name: 'Varun Chaduvula',
-        url: 'https://ch-varun.xyz',
-      },
-      mainEntityOfPage: {
-        '@type': 'WebPage',
-        '@id': `https://ch-varun.xyz/blog/${blog.slug}`,
-      },
-      keywords: blog.tags.join(', '),
-      articleSection: blog.category,
-      wordCount: blog.content.split(/\s+/).length,
-      url: `https://ch-varun.xyz/blog/${blog.slug}`,
-      isPartOf: {
-        '@type': 'Blog',
-        '@id': 'https://ch-varun.xyz/blogs',
-        name: 'Ch Varun — Engineering Blog',
-        url: 'https://ch-varun.xyz/blogs',
-      },
-    };
-
-    const script = document.createElement('script');
-    script.type = 'application/ld+json';
-    script.text = JSON.stringify(schema);
-    script.setAttribute('data-blog-schema', 'true');
-    document.head.appendChild(script);
-    schemaRef.current = script;
-
-    return () => {
-      // Per-run cleanup: only what this run injected. Defaults are restored on unmount below.
-      document.querySelectorAll('meta[data-blog-tag]').forEach(el => el.remove());
-      if (schemaRef.current) { schemaRef.current.remove(); schemaRef.current = null; }
-    };
-  }, [blog]);
-
-  // Restore the homepage head once, when leaving the article.
-  useEffect(() => () => {
-    document.title = 'Varun Chaduvula (Ch Varun) | AI Engineer & Software Developer — Hyderabad';
-    setMeta('og:title', 'Varun Chaduvula (Ch Varun) — AI Engineer & Software Developer');
-    setMeta('og:description', 'AI Engineer building LLM-powered apps, ML pipelines, and cloud systems. Based in Hyderabad, India.');
-    setMeta('og:image', 'https://ch-varun.xyz/preview.png');
-    setMeta('og:type', 'profile');
-    setMeta('og:url', 'https://ch-varun.xyz');
-    setMeta('twitter:title', 'Varun Chaduvula (Ch Varun) — AI Engineer & Software Developer');
-    setMeta('twitter:description', 'AI Engineer building LLM-powered apps, ML pipelines, and cloud systems.');
-    setMeta('twitter:image', 'https://ch-varun.xyz/preview.png');
-    document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.setAttribute('href', 'https://ch-varun.xyz/');
-  }, []);
 
   useEffect(() => {
     const id = 'linkedin-badge-script';
@@ -169,6 +42,7 @@ export default function BlogDetailPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--color-bg, #0a0a0a)', color: 'var(--color-text, #fff)' }}>
+      <Seo meta={blogMeta(blog)} />
       <style>{`
         .bd-back {
           position: fixed; top: 1.5rem; left: 1.5rem; z-index: 100;

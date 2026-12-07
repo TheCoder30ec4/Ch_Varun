@@ -1,19 +1,17 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import Seo from '../components/seo/Seo';
+import { privacyMeta } from '../components/seo/seoData';
 import { getConsent, setConsent } from '../lib/analytics';
 
 const UPDATED = '29 August 2026';
 const CONTACT_EMAIL = 'varun30ec4@gmail.com';
 
 export default function PrivacyPolicy() {
-  useEffect(() => {
-    document.title = 'Privacy Policy | Ch Varun';
-  }, []);
-
   const consent = getConsent();
 
   return (
     <div className="md-content" style={{ maxWidth: 760, margin: '0 auto', padding: '6rem var(--space-6) 6rem' }}>
+      <Seo meta={privacyMeta()} />
       <h1>Privacy Policy</h1>
       <p style={{ color: 'var(--color-text-50)' }}>Last updated: {UPDATED}</p>
 

@@ -1,49 +1,8 @@
+# Everything public is crawlable by all crawlers, including AI crawlers. Only the admin UI is off limits.
+# (Per-bot groups were removed: a named group ignores the * group, so they would have allowed /admin.)
+# Structured site summary for LLMs: https://ch-varun.xyz/llms.txt
 User-agent: *
 Allow: /
 Disallow: /admin
-Disallow: /admin/
-Disallow: /assets/
-
-# Structured site summary for LLMs: https://ch-varun.xyz/llms.txt
 
 Sitemap: https://ch-varun.xyz/sitemap.xml
-Sitemap: https://ch-varun.xyz/sitemaps/blogs.xml
-Sitemap: https://ch-varun.xyz/sitemaps/experience.xml
-
-# Major crawlers
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Slurp
-Allow: /
-
-User-agent: DuckDuckBot
-Allow: /
-
-# AI crawlers / assistants — see /llms.txt for a structured site summary.
-User-agent: GPTBot
-Allow: /
-
-User-agent: OAI-SearchBot
-Allow: /
-
-User-agent: ChatGPT-User
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: Claude-User
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: Google-Extended
-Allow: /
-
-User-agent: Applebot-Extended
-Allow: /
