@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useBlogs, useSiteSettings } from '../lib/content';
+import Seo from '../components/seo/Seo';
+import { blogsMeta } from '../components/seo/seoData';
 
 const categories = ['All', 'AI/ML', 'Tech', 'DevOps'];
 
@@ -10,13 +12,9 @@ export default function BlogsListPage() {
   const { settings } = useSiteSettings();
   const filtered = active === 'All' ? blogs : blogs.filter(b => b.category === active);
 
-  useEffect(() => {
-    document.title = 'Engineering Blog | Ch Varun — AI Engineer';
-    return () => { document.title = 'Varun Chaduvula (Ch Varun) | AI Engineer & Software Developer — Hyderabad'; };
-  }, []);
-
   return (
     <div style={{ minHeight: '100vh', background: 'var(--color-bg, #0a0a0a)', color: 'var(--color-text, #fff)' }}>
+      <Seo meta={blogsMeta(blogs)} />
       <style>{`
         .bll-back {
           position: fixed; top: 1.5rem; left: 1.5rem; z-index: 100;

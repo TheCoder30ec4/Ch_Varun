@@ -1,18 +1,12 @@
-import { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useExperience } from '../lib/content';
+import Seo from '../components/seo/Seo';
+import { experienceMeta } from '../components/seo/seoData';
 
 export default function ExperienceDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { experience: exp, loading } = useExperience(slug);
-
-  useEffect(() => {
-    if (exp) {
-      document.title = `${exp.title} — ${exp.role} | Ch Varun`;
-    }
-    return () => { document.title = 'Varun Chaduvula (Ch Varun) | AI Engineer & Software Developer — Hyderabad'; };
-  }, [exp]);
 
   if (loading) {
     return <div style={{ minHeight: '100vh', background: '#0a0a0a' }} />;
@@ -31,6 +25,7 @@ export default function ExperienceDetailPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--color-bg, #0a0a0a)', color: 'var(--color-text, #fff)' }}>
+      <Seo meta={experienceMeta(exp)} />
       <style>{`
         .exp-detail-hero {
           width: 100%;

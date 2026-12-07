@@ -1,9 +1,13 @@
 import PongText from '../components/ui/pong-text';
 import { resolveUrl } from '../lib/api';
 import { useSiteSettings } from '../lib/content';
+import { useLocation } from 'react-router-dom';
+import Seo from '../components/seo/Seo';
+import { homeMeta, testimonialsMeta } from '../components/seo/seoData';
 
 export default function HomePage() {
   const { settings } = useSiteSettings();
+  const { pathname } = useLocation();
   const name = settings?.display_name?.trim() || 'Ch Varun';
   const tagline = settings?.tagline?.trim() || '';
   const location = settings?.location?.trim() || '';
@@ -11,6 +15,7 @@ export default function HomePage() {
 
   return (
     <section className="home">
+      <Seo meta={pathname === '/testimonials' ? testimonialsMeta() : homeMeta()} />
       <h1 className="sr-only">
         {name}{tagline ? `, ${tagline}` : ', AI Engineer & Developer'}
         {location ? `, ${location}` : ''}
