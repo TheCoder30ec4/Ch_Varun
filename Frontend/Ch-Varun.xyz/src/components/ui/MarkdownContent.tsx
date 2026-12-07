@@ -1,5 +1,5 @@
 // Renders blog markdown: GFM (tables, strikethrough, task lists), raw HTML
-// (sanitized), images/GIFs, and video embeds (YouTube / Vimeo / direct .mp4).
+// (run through rehype-sanitize), images/GIFs, and video embeds (YouTube / Vimeo / direct .mp4).
 //
 // Video embedding rule: authors never upload video files. They paste a link.
 // A link on its own line/paragraph whose URL is a known video provider is
@@ -7,7 +7,25 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
+import rehypeSanitize, { defaultSchema, type Options } from 'rehype-sanitize';
 import { resolveUrl } from '../../lib/api';
+
+// Allowlist for raw HTML in blog bodies. Starts from the GitHub-style default
+// (keeps code `language-*` classes, heading ids, tables) and adds only what
+// posts need: img sizing/lazy-loading and trusted video iframes.
+const schema: Options = {
+  ...defaultSchema,
+  tagNames: [...(defaultSchema.tagNames ?? []), 'iframe'],
+  protocols: { ...defaultSchema.protocols, href: ['http', 'https', 'mailto'], src: ['http', 'https'] },
+  attributes: {
+    ...defaultSchema.attributes,
+    img: [...(defaultSchema.attributes?.img ?? []), 'width', 'height', 'loading'],
+    iframe: [
+      ['src', /^https:\/\/(www\.youtube-nocookie\.com|player\.vimeo\.com)\//],
+      'title', 'width', 'height', 'allowFullScreen',
+    ],
+  },
+};
 
 // ── Video URL detection ──
 
@@ -81,7 +99,7 @@ export default function MarkdownContent({ content }: { content: string }) {
     <div className="md-content">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw]}
+        rehypePlugins={[rehypeRaw, [rehypeSanitize, schema]]}
         components={{
           img: ({ src, alt }) => (
             <img
