@@ -9,7 +9,7 @@ Session model:
     expires, and the user is redirected to login.
   - /auth/logout clears the refresh cookie.
 """
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from app.services.auth_service import (
     create_access_token,
@@ -18,6 +18,7 @@ from app.services.auth_service import (
     verify_totp,
 )
 from app.config import settings
+from app.services.rate_limit import rate_limit
 from app.schemas.auth import LoginRequest, TokenResponse
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -47,13 +48,18 @@ def _clear_refresh_cookie(response: Response) -> None:
     )
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    dependencies=[Depends(rate_limit("login", 5, 60))],
+)
 def login(body: LoginRequest, response: Response) -> TokenResponse:
     """Exchange admin email + a current authenticator code for a session."""
-    if body.email.lower() != settings.admin_email.lower():
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unknown account")
-    if not verify_totp(body.code):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid code")
+    # Check the code even for a wrong email so both failures look the same.
+    email_ok = bool(settings.admin_email) and body.email.lower() == settings.admin_email.lower()
+    code_ok = verify_totp(body.code)
+    if not (email_ok and code_ok):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
 
     access, expires_in = create_access_token(settings.admin_email)
     refresh, refresh_age = create_refresh_token(settings.admin_email)

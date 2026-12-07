@@ -1,8 +1,9 @@
 import logging
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 
 from app.schemas.contact import ContactRequest, ContactResponse
+from app.services.rate_limit import rate_limit
 from app.services.contact_service import (
     ContactEmailError,
     require_email_config,
@@ -24,7 +25,11 @@ def _send(body: ContactRequest) -> None:
         log.exception("contact email delivery failed for %s", body.email)
 
 
-@router.post("", response_model=ContactResponse)
+@router.post(
+    "",
+    response_model=ContactResponse,
+    dependencies=[Depends(rate_limit("contact", 3, 600))],
+)
 def submit_contact(body: ContactRequest, background: BackgroundTasks) -> ContactResponse:
     # Fail loudly *before* accepting if email isn't configured at all -- a
     # misconfigured server should not silently swallow messages.

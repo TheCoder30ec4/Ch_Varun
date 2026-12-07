@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.config import settings
+from app.config import settings, validate_production
 from app.database.core import init_db
 from app.services import cache_service
 from app.controllers import (
@@ -24,6 +24,7 @@ from app.controllers import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    validate_production(settings)
     # Create application tables on startup (idempotent).
     init_db()
     yield

@@ -66,7 +66,7 @@ async def upload_image(
     work_id: uuid.UUID, file: UploadFile = File(...),
     db: Session = Depends(get_db), _: str = Depends(require_admin),
 ):
-    data = await file.read()
+    data = await storage_service.read_limited(file, storage_service.MAX_IMAGE_BYTES, "Image")
     ext = storage_service.validate_image(file.content_type, data)
     try:
         work = content_service.get_by_id(db, Work, work_id)

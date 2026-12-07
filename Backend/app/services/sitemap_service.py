@@ -1,23 +1,21 @@
-"""Generate sitemap XML from live content and ping search engines.
+"""Build sitemap XML strings from live content and ping IndexNow.
 
-The frontend serves `public/sitemaps/{pages,blogs,experience}.xml` and a
-`sitemap.xml` index. This regenerates the blog/experience/works URLs from the
-database with current `lastmod` dates, then notifies search engines so they
-re-crawl. This is the standard, allowed indexing mechanism — Google does not
-index arbitrary pages on demand.
+Nothing is written to disk; endpoints render these strings on request.
 """
 from __future__ import annotations
 
+import logging
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
-from pathlib import Path
 from xml.sax.saxutils import escape
 
 from sqlalchemy.orm import Session
 
 from app.config import settings as cfg
-from app.models.tables import Blog, Experience, Work
+from app.models.tables import Blog, Experience
+
+log = logging.getLogger(__name__)
 
 # Static pages that always exist on the site.
 STATIC_PAGES = [
@@ -108,52 +106,19 @@ def render_index() -> str:
     )
 
 
-def generate(db: Session) -> dict:
-    """Write the sitemap files and return a summary of URL counts."""
-    out_dir = Path(cfg.sitemap_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    counts: dict[str, int] = {}
-    for name in SECTIONS:
-        blocks = _blocks(db, name)
-        counts[name] = len(blocks)
-        (out_dir / f"{name}.xml").write_text(_urlset(blocks))
-
-    (out_dir.parent / "sitemap.xml").write_text(render_index())
-
-    return {
-        **counts,
-        "works": db.query(Work).count(),
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-    }
-
-
-def ping_search_engines() -> dict:
-    """Notify search engines that content changed.
-
-    Both Google (June 2023) and Bing have retired their sitemap *ping*
-    endpoints, so the legitimate mechanisms now are: (a) the sitemap is
-    re-crawled on the engine's own schedule / via Search Console, and (b)
-    IndexNow for instant notification if a key is configured.
-    """
-    results: dict[str, str] = {
-        "google": "Search Console / scheduled re-crawl (no ping endpoint)",
-        "bing": "Search Console / scheduled re-crawl (no ping endpoint)",
-    }
-
-    key = getattr(cfg, "indexnow_key", "") or ""
-    if key:
-        base = cfg.site_url.rstrip("/")
-        host = urllib.parse.urlparse(base).netloc
-        url = (
-            f"https://api.indexnow.org/indexnow?url={urllib.parse.quote(base + '/', safe='')}"
-            f"&key={urllib.parse.quote(key)}&keyLocation={urllib.parse.quote(base + '/' + key + '.txt', safe='')}"
-        )
-        try:
-            with urllib.request.urlopen(url, timeout=8) as resp:
-                results["indexnow"] = f"ok ({resp.status}) for {host}"
-        except Exception as exc:  # noqa: BLE001 — best-effort
-            results["indexnow"] = f"failed: {exc}"
-    else:
-        results["indexnow"] = "skipped (set INDEXNOW_KEY to enable instant notify)"
-    return results
+def ping_indexnow() -> str:
+    """Notify IndexNow of content changes. Returns "sent" or "skipped" (no key / failed)."""
+    key = cfg.indexnow_key
+    if not key:
+        return "skipped"
+    base = cfg.site_url.rstrip("/")
+    url = (
+        f"https://api.indexnow.org/indexnow?url={urllib.parse.quote(base + '/', safe='')}"
+        f"&key={urllib.parse.quote(key)}&keyLocation={urllib.parse.quote(base + '/' + key + '.txt', safe='')}"
+    )
+    try:
+        with urllib.request.urlopen(url, timeout=8):
+            return "sent"
+    except Exception:  # noqa: BLE001 - best-effort ping
+        log.exception("IndexNow ping failed")
+        return "skipped"

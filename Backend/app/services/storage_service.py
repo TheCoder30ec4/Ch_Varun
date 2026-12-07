@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import HTTPException, status
+from fastapi import HTTPException, UploadFile, status
 from supabase import Client, create_client
 
 from app.config import settings as cfg
@@ -21,7 +21,6 @@ ALLOWED_TYPES = {
     "image/jpeg": "jpg",
     "image/gif": "gif",
     "image/webp": "webp",
-    "image/svg+xml": "svg",
     "image/avif": "avif",
 }
 
@@ -35,16 +34,51 @@ def _get_client() -> Client:
     return _client
 
 
+async def read_limited(file: UploadFile, max_bytes: int, what: str = "File") -> bytes:
+    """Read an upload in chunks, stopping as soon as it exceeds `max_bytes` (413)."""
+    buf = bytearray()
+    while chunk := await file.read(64 * 1024):
+        buf += chunk
+        if len(buf) > max_bytes:
+            raise HTTPException(
+                status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                f"{what} exceeds {max_bytes // (1024 * 1024)} MB.",
+            )
+    return bytes(buf)
+
+
+def sniff_image(data: bytes) -> str | None:
+    """Content type from magic bytes, or None if not a supported image."""
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data[4:8] == b"ftyp" and data[8:12] in (b"avif", b"avis"):
+        return "image/avif"
+    return None
+
+
 def validate_image(content_type: str | None, data: bytes) -> str:
-    """Returns the file extension for `content_type`, or raises 415/413."""
+    """Returns the file extension for `content_type`, or raises 415/413.
+
+    The declared type is only a hint: the bytes must actually be that image.
+    """
     ctype = (content_type or "").lower()
     if ctype not in ALLOWED_TYPES:
         raise HTTPException(
             status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            f"Unsupported type '{content_type}'. Allowed: PNG, JPEG, GIF, WebP, SVG, AVIF.",
+            f"Unsupported type '{content_type}'. Allowed: PNG, JPEG, GIF, WebP, AVIF.",
         )
     if len(data) > MAX_IMAGE_BYTES:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Image exceeds 2 MB.")
+    if sniff_image(data) != ctype:
+        raise HTTPException(
+            status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "File content does not match its declared image type."
+        )
     return ALLOWED_TYPES[ctype]
 
 

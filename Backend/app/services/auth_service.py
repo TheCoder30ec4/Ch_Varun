@@ -9,6 +9,9 @@ Auth flow:
 """
 from __future__ import annotations
 
+import hmac
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 
 import pyotp
@@ -20,20 +23,43 @@ from app.config import settings
 
 ALGORITHM = "HS256"
 _bearer = HTTPBearer(auto_error=True)
+_bearer_optional = HTTPBearer(auto_error=False)
+
+
+_totp_lock = threading.Lock()
+_last_totp_step = -1  # ponytail: in-process; use a shared store (Redis/DB) if running >1 worker
+
+
+def reset_totp_replay() -> None:
+    global _last_totp_step
+    with _totp_lock:
+        _last_totp_step = -1
 
 
 def verify_totp(code: str) -> bool:
-    """Check a 6-digit code against the configured TOTP secret.
+    """Check a 6-digit code against the configured TOTP secret, once.
 
-    `valid_window=1` tolerates one 30s step of clock drift.
+    One step of clock drift is tolerated. The accepted timestep is remembered
+    and any code from that step or an earlier one is rejected (replay).
     """
+    global _last_totp_step
     if not settings.admin_totp_secret:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="ADMIN_TOTP_SECRET is not configured. Run `python -m app.auth.totp_setup`.",
         )
     totp = pyotp.TOTP(settings.admin_totp_secret)
-    return totp.verify(code, valid_window=1)
+    now = time.time()
+    with _totp_lock:
+        for offset in (-1, 0, 1):
+            at = datetime.fromtimestamp(now + offset * totp.interval, timezone.utc)
+            if hmac.compare_digest(totp.at(at), code):
+                step = totp.timecode(at)
+                if step <= _last_totp_step:
+                    return False
+                _last_totp_step = step
+                return True
+    return False
 
 
 def _make_token(subject: str, token_type: str, minutes: int) -> tuple[str, int]:
@@ -85,6 +111,19 @@ def require_admin(
     if sub != settings.admin_email:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized")
     return sub
+
+
+def optional_admin(
+    creds: HTTPAuthorizationCredentials | None = Depends(_bearer_optional),
+) -> bool:
+    """True when the request carries a valid admin token; False when anonymous.
+
+    A token that is present but invalid still raises 401/403.
+    """
+    if creds is None:
+        return False
+    require_admin(creds)
+    return True
 
 
 def require_admin_with_totp(

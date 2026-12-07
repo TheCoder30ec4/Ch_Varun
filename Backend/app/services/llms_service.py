@@ -10,8 +10,6 @@ from what's actually published.
 """
 from __future__ import annotations
 
-from pathlib import Path
-
 from sqlalchemy.orm import Session
 
 from app.config import settings as cfg
@@ -129,13 +127,3 @@ def render(db: Session) -> str:
     ]
 
     return "\n".join(lines)
-
-
-def generate(db: Session) -> dict:
-    """Write llms.txt next to the sitemaps and return a short summary."""
-    content = render(db)
-    # sitemap_dir points at `<public>/sitemaps`; llms.txt belongs at the root.
-    out_path = Path(cfg.sitemap_dir).parent / "llms.txt"
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(content)
-    return {"bytes": len(content), "path": str(out_path)}

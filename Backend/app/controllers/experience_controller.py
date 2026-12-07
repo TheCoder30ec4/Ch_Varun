@@ -18,7 +18,7 @@ router = APIRouter(prefix="/experiences", tags=["experiences"])
 async def _upload_field(
     field: str, exp_id: uuid.UUID, file: UploadFile, db: Session
 ) -> Experience:
-    data = await file.read()
+    data = await storage_service.read_limited(file, storage_service.MAX_IMAGE_BYTES, "Image")
     ext = storage_service.validate_image(file.content_type, data)
     try:
         exp = content_service.get_by_id(db, Experience, exp_id)

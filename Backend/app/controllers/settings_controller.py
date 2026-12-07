@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.config import settings as cfg
 from app.database.core import get_db
 from app.schemas.settings import SettingsOut, SettingsUpdate
-from app.services import analytics_service, llms_service, settings_service, sitemap_service
+from app.services import analytics_service, llms_service, settings_service, sitemap_service, storage_service
 from app.services.auth_service import require_admin_with_totp
 
 router = APIRouter(prefix="/settings", tags=["settings"])
@@ -55,20 +55,22 @@ async def upload_resume(
 ):
     if file.content_type not in ALLOWED_RESUME_TYPES:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Resume must be a PDF.")
-    data = await file.read()
-    if len(data) > MAX_RESUME_BYTES:
-        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Resume exceeds 10 MB.")
+    data = await storage_service.read_limited(file, MAX_RESUME_BYTES, "Resume")
+    if not data.startswith(b"%PDF-"):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Resume must be a PDF.")
 
-    row = settings_service.get_settings(db)
-    # Remove the previous file if present.
-    if row.resume_filename:
-        old = _upload_dir() / row.resume_filename
-        if old.exists():
-            old.unlink()
-
+    old_name = settings_service.get_settings(db).resume_filename
     filename = f"resume-{uuid.uuid4().hex}.pdf"
-    (_upload_dir() / filename).write_bytes(data)
-    row = settings_service.update_settings(db, {"resume_filename": filename})
+    new_path = _upload_dir() / filename
+    new_path.write_bytes(data)
+    try:
+        row = settings_service.update_settings(db, {"resume_filename": filename})
+    except Exception:
+        new_path.unlink(missing_ok=True)
+        raise
+    # Only after the DB points at the new file is the old one safe to remove.
+    if old_name and old_name != filename:
+        (_upload_dir() / old_name).unlink(missing_ok=True)
     return settings_service.to_out(row)
 
 
@@ -95,10 +97,9 @@ def delete_resume(
 ):
     row = settings_service.get_settings(db)
     if row.resume_filename:
-        path = _upload_dir() / row.resume_filename
-        if path.exists():
-            path.unlink()
+        old_name = row.resume_filename
         row = settings_service.update_settings(db, {"resume_filename": None})
+        (_upload_dir() / old_name).unlink(missing_ok=True)
     return settings_service.to_out(row)
 
 
@@ -107,11 +108,8 @@ def regenerate_sitemap(
     db: Session = Depends(get_db),
     _: str = Depends(require_admin_with_totp),
 ):
-    """Rebuild sitemap.xml + llms.txt from live content, and ping search engines."""
-    summary = sitemap_service.generate(db)
-    pings = sitemap_service.ping_search_engines()
-    llms = llms_service.generate(db)
-    return {"sitemap": summary, "pings": pings, "llms": llms}
+    """Ping IndexNow (sitemaps are rendered on request, nothing to rebuild)."""
+    return {"indexnow": sitemap_service.ping_indexnow()}
 
 
 @router.get("/llms.txt")

@@ -8,6 +8,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
+    # "production" enables startup checks on secrets (see validate_production).
+    env: str = "development"
+
     # Database
     database_url: str = "postgresql+psycopg://portfolio:portfolio@localhost:5432/portfolio"
 
@@ -15,7 +18,7 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
 
     # Auth
-    admin_email: str = "varun30ec4@gmail.com"
+    admin_email: str = ""
     admin_totp_secret: str = ""
     jwt_secret: str = "change-me"
     jwt_expire_minutes: int = 720  # legacy; access/refresh below take precedence
@@ -47,10 +50,6 @@ class Settings(BaseSettings):
     # Public origin of the site (used for sitemap absolute URLs).
     site_url: str = "https://ch-varun.xyz"
 
-    # Where to write generated sitemaps. Defaults to the frontend's public dir
-    # so they are served as static files. Override in prod.
-    sitemap_dir: str = "../Frontend/Ch-Varun.xyz/public/sitemaps"
-
     # Optional IndexNow key for instant search-engine notification.
     indexnow_key: str = ""
 
@@ -74,6 +73,22 @@ class Settings(BaseSettings):
         if v.startswith("postgresql://"):
             return v.replace("postgresql://", "postgresql+psycopg://", 1)
         return v
+
+
+DEFAULT_JWT_SECRET = "change-me"
+
+
+def validate_production(s: Settings) -> None:
+    """Refuse to start in production with weak or missing secrets."""
+    if s.env.lower() != "production":
+        return
+    problems = []
+    if s.jwt_secret == DEFAULT_JWT_SECRET or len(s.jwt_secret) < 32:
+        problems.append("JWT_SECRET must be set and at least 32 characters")
+    if not s.admin_totp_secret:
+        problems.append("ADMIN_TOTP_SECRET must be set")
+    if problems:
+        raise RuntimeError("Refusing to start in production: " + "; ".join(problems))
 
 
 @lru_cache
