@@ -10,7 +10,7 @@
 // resurrecting placeholder content on the live site.
 import { useEffect, useState } from 'react';
 import * as Sentry from '@sentry/react';
-import { api, type Blog as ApiBlog, type CacheSnapshot, type Experience as ApiExperience, type SectionTaglines, type SiteSettings, type Work as ApiWork } from './api';
+import { api, type Blog as ApiBlog, type CacheSnapshot, type Experience as ApiExperience, type SectionTaglines, type SiteSettings, type Testimonial, type Work as ApiWork } from './api';
 import { blogs as staticBlogs, type Blog as PublicBlog } from '../data/blogs';
 import { experiences as staticExperiences } from '../data/experiences';
 import type { ExperienceItem } from '../components/ui/horizontal-experience';
@@ -288,4 +288,20 @@ export function useTaglines() {
     return () => { alive = false; };
   }, []);
   return taglines;
+}
+
+// Testimonials: public list only. Empty on failure — no static fallback, so the
+// section and its nav entry simply disappear.
+export function useTestimonials() {
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    api.testimonials.list()
+      .then(rows => { if (alive) setTestimonials(rows); })
+      .catch(() => { /* hide section */ })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, []);
+  return { testimonials, loading };
 }

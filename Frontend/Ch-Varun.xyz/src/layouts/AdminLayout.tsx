@@ -1,7 +1,7 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { logout } from '../lib/auth';
 import { useIdleSession } from '../lib/useIdleSession';
-import { LayoutDashboard, Briefcase, FileText, Settings, LogOut, Code, UserCircle, ChevronRight, User } from 'lucide-react';
+import { LayoutDashboard, Briefcase, FileText, Settings, LogOut, Code, UserCircle, ChevronRight, User, Quote } from 'lucide-react';
 import { Badge } from '../components/ui/badge';
 import { Separator } from '../components/ui/separator';
 import { Button } from '../components/ui/button';
@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { label: 'Works', path: '/admin/works', icon: Briefcase, badge: '3' },
   { label: 'Experience', path: '/admin/experience', icon: Code, badge: null },
   { label: 'Blogs', path: '/admin/blogs', icon: FileText, badge: '1 draft' },
+  { label: 'Testimonials', path: '/admin/testimonials', icon: Quote, badge: null },
   { label: 'About', path: '/admin/about', icon: User, badge: null },
   { label: 'Settings', path: '/admin/settings', icon: Settings, badge: null },
 ];

@@ -253,6 +253,23 @@ export interface VisitFilter {
   limit?: number;
 }
 
+export interface TestimonialInput {
+  name: string;
+  role: string | null;
+  company: string | null;
+  quote: string;
+  avatar_url: string | null;
+  link_url: string | null;
+  sort_order: number;
+  published: boolean;
+}
+
+export interface Testimonial extends TestimonialInput {
+  id: string;
+  created_at: string;
+  updated_at: string;
+}
+
 // ── API surface ──
 
 export const api = {
@@ -287,6 +304,14 @@ export const api = {
       form.append('file', file);
       return request<Experience>('POST', `/experiences/${id}/image`, form, { auth: true, raw: true });
     },
+  },
+
+  testimonials: {
+    list: () => request<Testimonial[]>('GET', '/testimonials'),
+    listAll: () => request<Testimonial[]>('GET', '/testimonials?include_unpublished=true', undefined, { auth: true }),
+    create: (data: TestimonialInput) => request<Testimonial>('POST', '/testimonials', data, { auth: true }),
+    update: (id: string, data: TestimonialInput) => request<Testimonial>('PUT', `/testimonials/${id}`, data, { auth: true }),
+    remove: (id: string) => request<void>('DELETE', `/testimonials/${id}`, undefined, { auth: true }),
   },
 
   works: {
