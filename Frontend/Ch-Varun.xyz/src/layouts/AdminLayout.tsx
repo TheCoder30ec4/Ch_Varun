@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { logout } from '../lib/auth';
+import NoIndex from '../components/seo/NoIndex';
 import { useIdleSession } from '../lib/useIdleSession';
 import { LayoutDashboard, Briefcase, FileText, Settings, LogOut, Code, UserCircle, ChevronRight, User, Quote } from 'lucide-react';
 import { Badge } from '../components/ui/badge';
@@ -33,7 +34,7 @@ export default function AdminLayout() {
 
   return (
     <>
-      <title>Admin | Ch Varun</title>
+      <NoIndex title="Admin | Ch Varun" />
       {/* Static, calm background — keeps focus on the data, not motion */}
       <div style={{ position: 'fixed', inset: 0, zIndex: 0, background: '#0a0a0b' }} />
 

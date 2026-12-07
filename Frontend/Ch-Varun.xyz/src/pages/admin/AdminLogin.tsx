@@ -2,6 +2,7 @@ import { Suspense, lazy, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { KeyRound, Mail, ArrowRight, AlertCircle, ShieldCheck } from 'lucide-react';
 import { login, ApiError } from '../../lib/auth';
+import NoIndex from '../../components/seo/NoIndex';
 
 const LiquidGradient = lazy(() => import('../../components/ui/flow-gradient-hero-section'));
 
@@ -34,7 +35,7 @@ export default function AdminLogin() {
 
   return (
     <>
-      <title>Admin | Ch Varun</title>
+      <NoIndex title="Admin | Ch Varun" />
       <Suspense fallback={null}><LiquidGradient asBackground /></Suspense>
 
       <div style={{
