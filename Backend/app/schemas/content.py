@@ -6,6 +6,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+SLUG_PATTERN = r"^[a-z0-9]+(-[a-z0-9]+)*$"
+
 
 # ── Experience ──
 class ExperienceProject(BaseModel):
@@ -14,7 +16,7 @@ class ExperienceProject(BaseModel):
 
 
 class ExperienceBase(BaseModel):
-    slug: str = Field(min_length=1, max_length=160)
+    slug: str = Field(min_length=1, max_length=160, pattern=SLUG_PATTERN)
     year: str
     title: str
     role: str
@@ -33,7 +35,7 @@ class ExperienceCreate(ExperienceBase):
 
 
 class ExperienceUpdate(BaseModel):
-    slug: str | None = None
+    slug: str | None = Field(default=None, min_length=1, max_length=200, pattern=SLUG_PATTERN)
     year: str | None = None
     title: str | None = None
     role: str | None = None
@@ -56,7 +58,7 @@ class ExperienceOut(ExperienceBase):
 
 # ── Work ──
 class WorkBase(BaseModel):
-    slug: str = Field(min_length=1, max_length=160)
+    slug: str = Field(min_length=1, max_length=160, pattern=SLUG_PATTERN)
     title: str
     role: str
     description: str | None = None
@@ -72,7 +74,7 @@ class WorkCreate(WorkBase):
 
 
 class WorkUpdate(BaseModel):
-    slug: str | None = None
+    slug: str | None = Field(default=None, min_length=1, max_length=200, pattern=SLUG_PATTERN)
     title: str | None = None
     role: str | None = None
     description: str | None = None
@@ -92,7 +94,7 @@ class WorkOut(WorkBase):
 
 # ── Blog ──
 class BlogBase(BaseModel):
-    slug: str = Field(min_length=1, max_length=200)
+    slug: str = Field(min_length=1, max_length=200, pattern=SLUG_PATTERN)
     title: str
     excerpt: str | None = None
     tags: list[str] = Field(default_factory=list)
@@ -109,7 +111,7 @@ class BlogCreate(BlogBase):
 
 
 class BlogUpdate(BaseModel):
-    slug: str | None = None
+    slug: str | None = Field(default=None, min_length=1, max_length=200, pattern=SLUG_PATTERN)
     title: str | None = None
     excerpt: str | None = None
     tags: list[str] | None = None
