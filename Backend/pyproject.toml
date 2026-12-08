@@ -17,6 +17,11 @@ dependencies = [
     "python-multipart>=0.0.12",
     "rq>=2.11.0",
     "supabase>=2.9.0",
+    "deepagents>=0.7",
+    "langchain-openai>=1.8",
+    "fastembed>=0.9",
+    "pypdf>=7",
+    "pgvector>=0.5",
 ]
 
 [dependency-groups]

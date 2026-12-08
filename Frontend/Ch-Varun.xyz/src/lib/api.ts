@@ -4,7 +4,7 @@
 // VITE_API_URL is inlined at BUILD time. vite.config.ts fails a production
 // build when it is missing, so the only fallback here is the dev-server default
 // (__DEV_API_URL__, injected by vite.config.ts) and it applies to `vite dev` only.
-const BASE = (
+export const BASE = (
   (import.meta.env.VITE_API_URL ?? '').trim() || (import.meta.env.DEV ? __DEV_API_URL__ : '')
 ).replace(/\/$/, '');
 

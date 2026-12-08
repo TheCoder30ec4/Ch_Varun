@@ -62,6 +62,22 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_service_key: str = ""
 
+    # LLM gateway (OpenAI-compatible) for the site's chat agent. Values come from env;
+    # CF_ACCESS_* is the Cloudflare Access service token in front of the gateway.
+    llm_base_url: str = ""
+    llm_api_key: str = ""
+    llm_model: str = "qwen3:14b"
+    llm_timeout_s: float = 300.0
+    cf_access_client_id: str = ""
+    cf_access_client_secret: str = ""
+
+    # Knowledge index for the agent (pgvector). "fastembed" in prod; "fake" in tests
+    # gives deterministic vectors without downloading a model.
+    embedding_backend: str = "fastembed"
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_dim: int = 384
+    embedding_cache_dir: str = ""
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
