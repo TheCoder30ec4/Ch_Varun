@@ -7,6 +7,7 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
+import rehypeSlug from 'rehype-slug';
 import rehypeSanitize, { defaultSchema, type Options } from 'rehype-sanitize';
 import { resolveUrl } from '../../lib/api';
 
@@ -99,7 +100,7 @@ export default function MarkdownContent({ content }: { content: string }) {
     <div className="md-content">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw, [rehypeSanitize, schema]]}
+        rehypePlugins={[rehypeRaw, rehypeSlug, [rehypeSanitize, schema]]}
         components={{
           img: ({ src, alt }) => (
             <img
@@ -111,6 +112,13 @@ export default function MarkdownContent({ content }: { content: string }) {
           ),
           a: ({ href, children }) => {
             if (href && isVideoUrl(href)) return <VideoEmbed url={href} />;
+            // rehype-sanitize prefixes every id with "user-content-" (anti-clobbering),
+            // so in-page links must point at the prefixed id. Same tab, no new window.
+            if (href?.startsWith('#') && href.length > 1) {
+              let id = href.slice(1);
+              try { id = decodeURIComponent(id); } catch { /* keep raw */ }
+              return <a href={`#${id.startsWith('user-content-') ? id : `user-content-${id}`}`}>{children}</a>;
+            }
             return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
           },
           p: ({ children }) => {

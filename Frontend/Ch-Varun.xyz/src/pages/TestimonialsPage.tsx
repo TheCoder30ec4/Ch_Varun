@@ -1,11 +1,23 @@
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import type { Testimonial } from '../lib/api';
 import Avatar from '../components/ui/Avatar';
 
 // Rendered only when the parent has a non-empty list (see App.MainLayout).
 export default function TestimonialsPage({ testimonials }: { testimonials: Testimonial[] }) {
-  if (testimonials.length === 0) return null;
+  const { pathname } = useLocation();
+  const ref = useRef<HTMLDivElement>(null);
+  const ready = testimonials.length > 0;
+  // The section only exists once the fetch completes, after SiteLayout's own
+  // deep-link scroll has already run, so scroll here when it first appears.
+  useEffect(() => {
+    if (!ready || pathname !== '/testimonials') return;
+    const t = requestAnimationFrame(() => ref.current?.closest('[data-page-id]')?.scrollIntoView({ behavior: 'auto' }));
+    return () => cancelAnimationFrame(t);
+  }, [ready, pathname]);
+  if (!ready) return null;
   return (
-    <div className="exp">
+    <div className="exp" ref={ref}>
       <div className="head">
         <h2>Testimonials</h2>
       </div>

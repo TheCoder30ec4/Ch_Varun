@@ -46,7 +46,7 @@ export default function Dashboard() {
   const [visits, setVisits] = useState<VisitorLog[]>([]);
   const [chats, setChats] = useState<ChatMessageLog[]>([]);
   const [loading, setLoading] = useState(true);
-  const [logLoading, setLogLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState('');
   const [error, setError] = useState('');
   const [days, setDays] = useState(30);
 
@@ -57,10 +57,14 @@ export default function Dashboard() {
   // Bumped by the refresh button to refetch with the current filters.
   const [reloadTick, setReloadTick] = useState(0);
 
+  // The visit log is loading whenever the last completed fetch was for a different query.
+  const logKey = JSON.stringify([days, filter?.ip, filter?.city, filter?.country, reloadTick]);
+  const logLoading = loadedKey !== logKey;
+
   useEffect(() => {
     let alive = true;
     api.analytics.summary(days)
-      .then(d => { if (alive) { setData(d); setError(''); } })
+      .then(d => { if (alive) setData(d); })
       .catch(err => { if (alive) setError(errMessage(err)); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -69,11 +73,11 @@ export default function Dashboard() {
   useEffect(() => {
     let alive = true;
     api.analytics.visits({ days, ip: filter?.ip, city: filter?.city, country: filter?.country, limit: 200 })
-      .then(v => { if (alive) setVisits(v); })
+      .then(v => { if (alive) { setVisits(v); setError(''); } })
       .catch(err => { if (alive) setError(errMessage(err)); })
-      .finally(() => { if (alive) setLogLoading(false); });
+      .finally(() => { if (alive) setLoadedKey(logKey); });
     return () => { alive = false; };
-  }, [days, filter, reloadTick]);
+  }, [days, filter, reloadTick, logKey]);
 
   // Transcripts follow the same filter as the visit log, so clicking an IP
   // shows both what that visitor read and what they asked the assistant.

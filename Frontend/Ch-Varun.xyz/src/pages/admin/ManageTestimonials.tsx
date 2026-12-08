@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Edit2, Trash2, X, Loader2, Eye, EyeOff } from 'lucide-react';
-import { api, type Testimonial, type TestimonialInput } from '../../lib/api';
+import { api, ApiError, type Testimonial, type TestimonialInput } from '../../lib/api';
 import { errMessage } from '../../lib/adminHelpers';
 import { logout } from '../../lib/auth';
 import Avatar from '../../components/ui/Avatar';
@@ -25,8 +25,8 @@ export default function ManageTestimonials() {
   const [editTarget, setEditTarget] = useState<Testimonial | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const reauth = (msg: string) => {
-    if (msg.includes('session expired')) { logout(); navigate('/admin/login'); }
+  const reauth = (err: unknown) => {
+    if (err instanceof ApiError && err.status === 401) { logout(); navigate('/admin/login'); }
   };
 
   useEffect(() => {
@@ -35,13 +35,34 @@ export default function ManageTestimonials() {
       .then(rows => { if (alive) setItems(rows); })
       .catch(err => {
         if (!alive) return;
-        const m = errMessage(err);
-        setError(m);
-        if (m.includes('session expired')) { logout(); navigate('/admin/login'); }
+        setError(errMessage(err));
+        if (err instanceof ApiError && err.status === 401) { logout(); navigate('/admin/login'); }
       })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [navigate]);
+
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const savingRef = useRef(false);
+  useEffect(() => { savingRef.current = saving; }, [saving]);
+  // Esc closes; Tab cycles inside the dialog; focus returns to the opener on close.
+  useEffect(() => {
+    if (!isOpen) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const dlg = dialogRef.current;
+    dlg?.querySelector<HTMLElement>('input, textarea, button')?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { if (!savingRef.current) setIsOpen(false); return; }
+      if (e.key !== 'Tab' || !dlg) return;
+      const f = [...dlg.querySelectorAll<HTMLElement>('input, textarea, button')].filter(el => !el.hasAttribute('disabled'));
+      if (f.length === 0) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !dlg.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (document.activeElement === last || !dlg.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('keydown', onKey); opener?.focus(); };
+  }, [isOpen]);
 
   const sorted = [...items].sort((a, b) => a.sort_order - b.sort_order);
   const openAdd = () => { setEditTarget(null); setIsOpen(true); };
@@ -50,11 +71,11 @@ export default function ManageTestimonials() {
   const handleDelete = async (t: Testimonial) => {
     if (!confirm(`Delete testimonial from "${t.name}"? This cannot be undone.`)) return;
     const prev = items;
-    setItems(items.filter(x => x.id !== t.id));
+    setItems(cur => cur.filter(x => x.id !== t.id));
     try {
       await api.testimonials.remove(t.id);
     } catch (err) {
-      setItems(prev); const m = errMessage(err); setError(m); reauth(m);
+      setItems(prev); setError(errMessage(err)); reauth(err);
     }
   };
 
@@ -62,9 +83,9 @@ export default function ManageTestimonials() {
     setError('');
     try {
       const updated = await api.testimonials.update(t.id, { ...toInput(t), published: !t.published });
-      setItems(items.map(x => x.id === updated.id ? updated : x));
+      setItems(cur => cur.map(x => x.id === updated.id ? updated : x));
     } catch (err) {
-      const m = errMessage(err); setError(m); reauth(m);
+      setError(errMessage(err)); reauth(err);
     }
   };
 
@@ -87,14 +108,14 @@ export default function ManageTestimonials() {
     try {
       if (editTarget) {
         const updated = await api.testimonials.update(editTarget.id, payload);
-        setItems(items.map(x => x.id === updated.id ? updated : x));
+        setItems(cur => cur.map(x => x.id === updated.id ? updated : x));
       } else {
         const created = await api.testimonials.create(payload);
-        setItems([...items, created]);
+        setItems(cur => [...cur, created]);
       }
       setIsOpen(false);
     } catch (err) {
-      const m = errMessage(err); setError(m); reauth(m);
+      setError(errMessage(err)); reauth(err);
     } finally {
       setSaving(false);
     }
@@ -169,7 +190,7 @@ export default function ManageTestimonials() {
 
       {isOpen && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }} onClick={() => !saving && setIsOpen(false)}>
-          <div role="dialog" aria-modal="true" aria-label={editTarget ? 'Edit testimonial' : 'Add testimonial'} style={{ width: '100%', maxWidth: 560, background: '#0f0f0f', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 20, padding: 28, maxHeight: '90vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()}>
+          <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={editTarget ? 'Edit testimonial' : 'Add testimonial'} style={{ width: '100%', maxWidth: 560, background: '#0f0f0f', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 20, padding: 28, maxHeight: '90vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
               <h2 style={{ fontSize: 18, fontWeight: 700, color: '#fff', margin: 0 }}>{editTarget ? 'Edit Testimonial' : 'Add Testimonial'}</h2>
               <button onClick={() => setIsOpen(false)} aria-label="Close" style={{ ...iconBtn, border: 'none' }}><X style={{ width: 14, height: 14 }} /></button>
