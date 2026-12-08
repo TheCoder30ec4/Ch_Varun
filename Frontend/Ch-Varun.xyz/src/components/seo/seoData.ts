@@ -46,6 +46,8 @@ export const clip = (s: string, n = 158) => {
   return t.length <= n ? t : t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…';
 };
 const noDash = (s: string) => s.replace(/\s*[–—]\s*/g, ': ');
+// Drops a trailing parenthetical such as " (Singapore, Remote)" to keep titles short.
+const noParen = (s: string) => noDash(s).replace(/\s*\([^)]*\)\s*$/, '');
 
 function breadcrumb(items: [string, string][]) {
   return {
@@ -58,9 +60,19 @@ export const homeMeta = (): PageMeta => ({
   path: '/',
   title: `${NAME} (Ch Varun)${SEP}AI Engineer`,
   description:
-    'Ch Varun (Varun Chaduvula): AI engineer at HashedIn by Deloitte. Built an OAuth2 + LLM gateway for 5,000+ developers, multi-agent systems and an open-source MCP server.',
+    'Ch Varun (Varun Chaduvula): AI engineer in Hyderabad at HashedIn by Deloitte. Built an OAuth2 + LLM gateway for 5,000+ developers and an MCP server.',
   type: 'profile',
   jsonLd: [{
+    // Same @id as the Person in index.html: extra properties merge into that entity.
+    '@type': 'Person',
+    '@id': PERSON_ID,
+    alternateName: ['Ch Varun', 'chvarun', 'Varun Ch', 'Chaduvula Varun'],
+    homeLocation: {
+      '@type': 'Place',
+      address: { '@type': 'PostalAddress', addressLocality: 'Hyderabad', addressRegion: 'Telangana', addressCountry: 'IN' },
+    },
+    knowsAbout: ['LLM gateway', 'OAuth2', 'multi-agent systems', 'Generative AI', 'LangChain', 'pgvector'],
+  }, {
     '@type': 'ProfilePage',
     '@id': `${SITE}/#profilepage`,
     url: SITE + '/',
@@ -77,8 +89,8 @@ export const blogsMeta = (blogs: Pick<BlogLike, 'title'>[]): PageMeta => ({
   title: `Engineering Blog${SEP}Ch Varun`,
   description: clip(
     blogs.length
-      ? `${blogs.length} engineering posts by Ch Varun on AI systems, cloud and web development, including "${blogs[0].title}".`
-      : 'Engineering posts by Ch Varun on AI systems, cloud and web development.',
+      ? `${blogs.length} engineering posts by Ch Varun on AI agents, RAG, MCP and LLM systems, including "${blogs[0].title}".`
+      : 'Engineering posts by Ch Varun on AI agents, RAG, MCP and LLM systems.',
   ),
   jsonLd: [breadcrumb([['Home', '/'], ['Blogs', '/blogs']])],
   summary: blogs.map(b => b.title).join('; '),
@@ -139,7 +151,7 @@ export const experienceMeta = (e: ExperienceLike): PageMeta => {
   const description = clip(e.description?.trim() || `Ch Varun's work as ${fallback}`);
   return {
     path: `/experience/${e.slug}`,
-    title: `${noDash(e.title)}: ${noDash(e.role)}${SEP}Ch Varun`,
+    title: `${noParen(e.title)}: ${noParen(e.role)}${SEP}Ch Varun`,
     description,
     image: e.image || undefined,
     summary: description,

@@ -5,6 +5,7 @@
 // Nothing is sent until the visitor accepts the cookie banner — see
 // PrivacyPolicy.tsx and CookieBanner.tsx.
 import { api, type PageViewPayload, type VisitorInfo } from './api';
+import { gaPageView } from './ga';
 
 const CONSENT_KEY = 'analytics_consent';
 const SESSION_KEY = 'analytics_session';
@@ -74,6 +75,8 @@ export function trackPageView(path: string) {
     pending = path; // replay this once/if they accept
     return;
   }
+
+  gaPageView(path);
 
   const now = Date.now();
   const payload: PageViewPayload = {

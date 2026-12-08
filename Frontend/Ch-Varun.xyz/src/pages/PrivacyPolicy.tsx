@@ -67,6 +67,7 @@ export default function PrivacyPolicy() {
       <ul>
         <li><strong>Cloudflare</strong>: hosts the site and resolves the approximate location from your IP address.</li>
         <li><strong>My own server</strong>: runs the backend, the database and file storage, self-hosted with Coolify.</li>
+        <li><strong>Google Analytics 4 (Google)</strong>: used only after you accept analytics cookies. It receives the pages you view, your IP address and device and browser details to produce traffic statistics. If you decline, it is never loaded.</li>
         <li><strong>Upstash</strong>: caches public site content. It holds no visitor data.</li>
       </ul>
       <p>These providers process data on my behalf as infrastructure; none of them receive it for their own marketing.</p>

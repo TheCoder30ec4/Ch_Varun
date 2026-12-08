@@ -5,9 +5,11 @@ RUN npm ci
 COPY . .
 ARG VITE_API_URL
 ARG VITE_SENTRY_DSN
+ARG VITE_GA_MEASUREMENT_ID
 ARG SENTRY_AUTH_TOKEN
 ENV VITE_API_URL=$VITE_API_URL \
     VITE_SENTRY_DSN=$VITE_SENTRY_DSN \
+    VITE_GA_MEASUREMENT_ID=$VITE_GA_MEASUREMENT_ID \
     SENTRY_AUTH_TOKEN=$SENTRY_AUTH_TOKEN
 # prerender is browserless; it fetches the API at build time and falls back to static data
 RUN npm run build

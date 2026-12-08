@@ -107,7 +107,15 @@ In Coolify tick **Build Variable** (and untick "Available at runtime" if offered
 |---|---|
 | `VITE_API_URL` | Required. `https://api.ch-varun.xyz`. The build fails if empty. |
 | `VITE_SENTRY_DSN` | Optional Sentry DSN for the browser. |
+| `VITE_GA_MEASUREMENT_ID` | Optional GA4 measurement ID (`G-XXXXXXXXXX`). Blank means no Google script is ever loaded. See below. |
 | `SENTRY_AUTH_TOKEN` | Optional secret, build variable. Uploads source maps only when set. |
+
+**Google Analytics 4 (`VITE_GA_MEASUREMENT_ID`)**
+
+1. In GA Admin > Data streams, open the web stream for `https://ch-varun.xyz` and copy the Measurement ID (`G-...`).
+2. In Coolify, open the Ch_Varun resource > Environment Variables, add `VITE_GA_MEASUREMENT_ID` with that value and tick **Build Variable**. It belongs to the `web` service only.
+3. Redeploy the resource. The ID is inlined at build time, so a restart is not enough.
+4. Check: accept the cookie banner on the site and confirm `gtag/js?id=G-...` and a `collect` request in the Network tab. Without consent nothing from Google is requested.
 
 ### 3.4 Turn off Coolify auto-deploy
 Configuration -> General (or Advanced) -> disable **Auto Deploy** / "Automatic deployment on push". Also remove any Coolify-created webhook from the repo (GitHub -> Settings -> Webhooks) if you used a manual webhook. Then only the GitHub Actions workflow deploys, and only after CI passes.
