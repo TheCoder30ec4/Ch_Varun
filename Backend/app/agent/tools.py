@@ -10,15 +10,15 @@ from app.database.core import SessionLocal
 
 # tool name -> status line shown in the chat bubble while it runs
 TOOL_STATUS = {
-    "search_portfolio": "Searching his portfolio…",
-    "get_section": "Looking through his site…",
+    "search_portfolio": "Searching my portfolio…",
+    "get_section": "Looking through my site…",
     "recent_site_changes": "Checking what changed recently…",
-    "read_resume": "Reading his resume…",
+    "read_resume": "Reading my resume…",
 }
 
 _MAX_CHARS = 12000
 # Small models copy the voice of what they read; site copy is often first person.
-_HEADER = "Facts about Varun (answer about him in the third person, never as \"I\"):\n"
+_HEADER = "Facts about you, Varun (reply in the first person as \"I\", briefly):\n"
 
 
 def _dump(data: Any) -> str:
