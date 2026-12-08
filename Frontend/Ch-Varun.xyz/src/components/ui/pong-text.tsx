@@ -29,6 +29,7 @@ const LAYOUT = {
 };
 
 const DEFAULT_QUOTE = [LAYOUT.q1.text, LAYOUT.q2.text] as const;
+const LOVE_HATE_MIN_PX = 18;   // canvas floor for the love/hate pair
 
 /** Split a tagline across the two quote lines, breaking on a word boundary. */
 function splitTagline(tagline: string): [string, string] {
@@ -100,14 +101,23 @@ function makeFontStr(font: 'cursive' | 'sans', fontSize: number) {
 function buildLines(canvasW: number, canvasH: number, ctx: CanvasRenderingContext2D): CLine[] {
   const { tx, ty, ts } = svgTransform(canvasW, canvasH);
 
+  // "love"/"hate" shrink with the SVG scale (~11px at 390px wide). Floor them
+  // at a readable size and spread the pair (and its strike) away from centre
+  // by the same factor so the larger glyphs don't collide. Factor is 1 on
+  // desktop, where the scaled size already exceeds the floor.
+  const pairK = Math.max(1, LOVE_HATE_MIN_PX / ts(LAYOUT.love.size));
+  const pairX = (x: number) => 500 + (x - 500) * pairK;
+
   const make = (
     l: { text: string; x: number; y: number; size: number; font: 'cursive' | 'sans'; alpha: number },
+    x = l.x,
+    minPx = 0,
   ): CLine => {
-    const fontSize = l === LAYOUT.label ? Math.max(ts(l.size), 14) : ts(l.size);
+    const fontSize = Math.max(ts(l.size), minPx);
     const fontStr  = makeFontStr(l.font, fontSize);
     return {
       text: l.text,
-      x: tx(l.x), y: ty(l.y),
+      x: tx(x), y: ty(l.y),
       fontSize, fontStr,
       alpha: l.alpha,
       left: 0, right: 0, top: 0, bottom: 0,
@@ -115,17 +125,17 @@ function buildLines(canvasW: number, canvasH: number, ctx: CanvasRenderingContex
   };
 
   const name  = make(LAYOUT.name);
-  const label = make(LAYOUT.label);
-  const love  = make(LAYOUT.love);
-  const hate  = make(LAYOUT.hate);
+  const label = make(LAYOUT.label, LAYOUT.label.x, 14);
+  const love  = make(LAYOUT.love, pairX(LAYOUT.love.x), LOVE_HATE_MIN_PX);
+  const hate  = make(LAYOUT.hate, pairX(LAYOUT.hate.x), LOVE_HATE_MIN_PX);
   const q1    = make(LAYOUT.q1);
   const q2    = make(LAYOUT.q2);
 
   // Attach combo + strike to the "love" line
   love.comboText = hate.text;
   love.comboX    = hate.x;
-  love.strikeX1  = tx(LAYOUT.strike.x1);
-  love.strikeX2  = tx(LAYOUT.strike.x2);
+  love.strikeX1  = tx(pairX(LAYOUT.strike.x1));
+  love.strikeX2  = tx(pairX(LAYOUT.strike.x2));
 
   let lines = [name, label, love, q1, q2];
 
