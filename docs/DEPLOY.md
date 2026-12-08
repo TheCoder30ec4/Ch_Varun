@@ -13,7 +13,7 @@ Browser -> Cloudflare (TLS, DNS) -> Tunnel -> cloudflared (container on your mac
              api.ch-varun.xyz               -> api (uvicorn :8000) -> db (pgvector :5432)
 
 GitHub push to master -> workflow `ci` -> (success) workflow `deploy`
-        -> GET $COOLIFY_URL/api/v1/deploy -> Coolify rebuilds + restarts -> smoke tests
+        -> $COOLIFY_URL/api/v1/deploy -> poll /api/v1/deployments/<uuid> until finished -> smoke tests
 ```
 
 Volumes: `pgdata` (database), `uploads` (api uploads), `hf_cache` (Hugging Face model cache).
@@ -88,13 +88,13 @@ Set under Environment Variables. Names only below. Anything marked secret: gener
 | `SITE_URL` | Default `https://ch-varun.xyz`. Used in sitemaps. |
 | `CONTACT_RECIPIENT_EMAIL` | Where contact form mail goes. |
 | `SMTP_HOST` | e.g. `smtp.gmail.com` |
-| `SMTP_PORT` | e.g. `587` |
+| `SMTP_PORT` | Default `587`. |
 | `SMTP_USERNAME` | SMTP login. |
 | `SMTP_PASSWORD` | Secret. For Gmail use an app password. |
 | `SMTP_FROM_EMAIL` | Sender address. |
 | `SMTP_FROM_NAME` | Sender display name. |
-| `SMTP_USE_TLS` | `true` for port 587 (STARTTLS). |
-| `SMTP_USE_SSL` | `true` only for port 465; then set `SMTP_USE_TLS=false`. |
+| `SMTP_USE_TLS` | Default `true` (port 587, STARTTLS). |
+| `SMTP_USE_SSL` | Default `false`. `true` only for port 465; then set `SMTP_USE_TLS=false`. |
 | `INDEXNOW_KEY` | Optional. Hex string, `openssl rand -hex 16`. Serves `/<key>.txt` for IndexNow. See `docs/seo.md`. |
 
 Fixed in the compose file (do not set): `ENV=production`, `UPLOAD_DIR=/app/uploads`.
@@ -113,7 +113,7 @@ In Coolify tick **Build Variable** (and untick "Available at runtime" if offered
 Configuration -> General (or Advanced) -> disable **Auto Deploy** / "Automatic deployment on push". Also remove any Coolify-created webhook from the repo (GitHub -> Settings -> Webhooks) if you used a manual webhook. Then only the GitHub Actions workflow deploys, and only after CI passes.
 
 ### 3.5 API token and UUID
-1. Coolify -> Keys & Tokens -> API tokens -> Create. Permission: **Deploy** (add `read` only if you want it). Copy the token once; it is shown once. If the API is disabled: Settings -> Configuration -> Advanced -> enable API.
+1. Coolify -> Keys & Tokens -> API tokens -> Create. Permission: **Deploy**; **read** is recommended. With `read` the workflow polls `GET /api/v1/deployments/<uuid>` to wait for the new containers. Without it (HTTP 401/403 or no `deployment_uuid`) the workflow prints a warning and falls back to waiting for `/health` and the homepage. Copy the token once; it is shown once. If the API is disabled: Settings -> Configuration -> Advanced -> enable API.
 2. Open the resource; the UUID is in the URL (`/project/<p>/environment/<e>/application/<UUID>` or `/service/<UUID>`) and on the resource page.
 3. `COOLIFY_URL` is the URL where Coolify is reachable **from GitHub runners**, e.g. `https://coolify.example.com`. Add a tunnel public hostname for it (section 2.2, pointing at Coolify's own port, usually `http://coolify:8080`). It **must** be protected by Cloudflare Access (section 3.6); never expose the Coolify API publicly without it. A LAN-only URL will not work from GitHub-hosted runners.
 
@@ -148,6 +148,8 @@ If you later want a manual approval gate, add required reviewers to the `product
 
 ## 5. First deploy
 
+The deploy workflow triggers Coolify, reads `deployment_uuid` from the response, then polls `/api/v1/deployments/<uuid>` every 10s for up to 15 minutes. `finished` moves on to the smoke test; `failed` or `cancelled*` fails the job. If the token lacks read permission, it falls back to sleeping 60s then polling `/health` and `/` (about 11 minutes).
+
 ```bash
 gh workflow run deploy
 gh run watch
@@ -160,6 +162,14 @@ gh run watch
 
 ### The first build runs with the API down
 The web image is built before `api` exists, so the prerender step cannot reach it and falls back to static data. Blog and experience pages are then not prerendered. After the API is up and has content, **redeploy** (`gh workflow run deploy`) so they are prerendered. Redeploy again after publishing new posts so they get static pages. (Sitemaps are served live by the API and update without a redeploy.)
+
+### Web server behaviour (nginx)
+- Prerendered routes (`/`, `/blogs/`, `/blog/<slug>`, `/experience/<slug>`) and real files return 200.
+- Client-only routes (`/about`, `/experience`, `/works`, `/testimonials`, `/contact`, `/privacy`, `/admin/*`) return the SPA shell with 200. Keep this list in `Frontend/Ch-Varun.xyz/nginx.conf` in sync with `src/App.tsx`.
+- Any `/blog/<x>` or `/experience/<x>` that is not prerendered also returns 200: the SPA decides whether the slug exists and renders its own NotFound. This is a deliberate trade-off, so a deleted post is a soft 404 until the next redeploy.
+- Every other unknown path returns the SPA shell with HTTP 404.
+- Security headers live in one file, `Frontend/Ch-Varun.xyz/nginx/security-headers.conf`, included in every location (including `/assets/`).
+- CSP is enforcing (`Content-Security-Policy`). A Playwright sweep of the main pages plus the chat bubble showed zero violations. Adding a new third-party host (image, script, API, embed) means adding it to that file, or the browser blocks it.
 
 ## 6. Rollback
 - Fast: Coolify -> resource -> Deployments -> pick the last good deployment -> Redeploy / Rollback (reuses the previous image or commit).
@@ -204,6 +214,8 @@ gh secret delete CLOUDFLARE_API_TOKEN      # and any other CLOUDFLARE_* entries 
 | Deploy workflow: "Missing: ..." | Set the secret/variables in section 4. |
 | Deploy workflow: Coolify HTTP 302/403 | Cloudflare Access is blocking: wrong or expired `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET`, or the Service Auth policy does not include the token (section 3.6). |
 | Deploy workflow: Coolify HTTP 401 | `COOLIFY_TOKEN` wrong or lacks Deploy permission. HTTP 404: wrong `COOLIFY_RESOURCE_UUID`. |
+| Something third-party is blocked in the browser (console: "Refused to ... Content Security Policy") | Add the host to the right directive in `nginx/security-headers.conf` and redeploy. |
+| Deploy workflow: "no deployment_uuid" or poll status stays `unknown` | Warning only: `COOLIFY_TOKEN` lacks `read` permission (health-poll fallback is used), or the Coolify API shape changed. |
 | Blog pages show stale/static content | Redeploy so prerender runs against the live API (section 5). |
 
 ## 10. Search Console
