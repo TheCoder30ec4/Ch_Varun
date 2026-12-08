@@ -87,7 +87,7 @@ Rate limits (per client IP, in-memory, per process): `POST /auth/login` 5/min,
 
 ### Removing old vector data
 
-If this database previously used embeddings, run once in the Supabase SQL editor:
+If this database previously used the old `embeddings` table, run once with psql:
 
 ```sql
 DROP TABLE IF EXISTS embeddings;

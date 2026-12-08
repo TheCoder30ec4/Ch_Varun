@@ -1,6 +1,6 @@
 """Blog image/GIF uploads for use inside markdown.
 
-Uploaded straight to Supabase Storage — no local DB row, the returned public
+Stored on the api's uploads volume — no local DB row, the returned public
 URL is embedded directly in the blog's markdown content. Upload requires admin
 auth. Video uploads are rejected — embed YouTube/Vimeo/direct links instead.
 """

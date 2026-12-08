@@ -58,9 +58,8 @@ class Settings(BaseSettings):
     cache_worker_url: str = ""
     cache_refresh_secret: str = ""
 
-    # Supabase Storage (image uploads — logos, work/blog images, about photo).
-    supabase_url: str = ""
-    supabase_service_key: str = ""
+    # Public base URL of this API; uploaded images are served from {public_api_url}/media/...
+    public_api_url: str = "https://api.ch-varun.xyz"
 
     # LLM gateway (OpenAI-compatible) for the site's chat agent. Values come from env;
     # CF_ACCESS_* is the Cloudflare Access service token in front of the gateway.

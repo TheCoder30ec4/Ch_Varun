@@ -4,11 +4,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.config import settings, validate_production
 from app.database.core import engine, init_db
 from app.knowledge.startup import ensure_vector_extension, init_knowledge
-from app.services import cache_service
+from app.services import cache_service, storage_service
 from app.controllers import (
     about_controller,
     analytics_controller,
@@ -85,6 +86,9 @@ app.include_router(cache_controller.router)
 app.include_router(testimonials_controller.router)
 app.include_router(sitemap_controller.router)
 app.include_router(chat_controller.router)
+
+# Uploaded images (see storage_service). Only the media/ subfolder is public.
+app.mount("/media", StaticFiles(directory=storage_service.media_dir()), name="media")
 
 
 @app.get("/health", tags=["meta"])
