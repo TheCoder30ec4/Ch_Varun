@@ -47,7 +47,7 @@ jobs:
           echo "::add-mask::$COOLIFY_TOKEN"
           echo "::add-mask::$CF_ACCESS_CLIENT_SECRET"
           # Response body is not printed: it can contain deployment details.
-          code=$(curl -sS -o /dev/null -w '%{http_code}' \
+          code=$(curl -sS -X POST -o /dev/null -w '%{http_code}' \
             -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
             -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
             -H "Authorization: Bearer $COOLIFY_TOKEN" \
