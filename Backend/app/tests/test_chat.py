@@ -159,7 +159,7 @@ def test_real_agent_graph_with_scripted_model(client, monkeypatch):
     monkeypatch.setattr(chat_controller, "build_agent", lambda *a, **k: agent)
     ev = _events(client.post("/chat", json=_body()))
     assert [e["type"] for e in ev] == ["status", "delta", "delta", "done"]
-    assert ev[0]["text"] == "Reading his resume…"
+    assert ev[0]["text"] == "Reading my resume…"
     assert "".join(e["text"] for e in ev if e["type"] == "delta") == "Hi there"
 
 
@@ -211,3 +211,13 @@ def test_guard_stops_a_model_that_always_calls_tools(client, monkeypatch):
     assert len(seen_tools) <= 4
     assert all(set(ts) <= names for ts in seen_tools)  # built-in deepagents tools hidden
     assert seen_tools[-1] == []
+
+
+def test_prompt_speaks_as_varun_and_stays_short():
+    from app.agent.agent import SYSTEM_PROMPT
+    from app.agent.tools import _HEADER
+
+    assert "first person" in SYSTEM_PROMPT
+    assert "third person" not in SYSTEM_PROMPT
+    assert "1 to 3 short sentences" in SYSTEM_PROMPT
+    assert "first person" in _HEADER and "third person" not in _HEADER
