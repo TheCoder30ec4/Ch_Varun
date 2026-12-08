@@ -128,11 +128,11 @@ function makeCity(bw: number, bh: number): City {
   const hero = Math.round(bw * 0.8)
   const blds: Bld[] = []
   const busy = (x: number, w: number) =>
-    (x + w > char - 4 && x < char + 28) || (x + w > cyber - 4 && x < cyber + 38) || (x + w > lakeA - 2 && x < lakeB + 2) || (x + w > hero - 12 && x < hero + 12)
+    (x + w > char - 4 && x < char + 40) || (x + w > cyber - 4 && x < cyber + 38) || (x + w > lakeA - 2 && x < lakeB + 2) || (x + w > hero - 12 && x < hero + 12)
   for (let x = 0; x < mw;) {
     const w = 7 + Math.floor(rnd() * 12)
     if (busy(x, w)) { x += 3; continue }
-    const h = Math.round(bh * (0.07 + rnd() * rnd() * 0.24))
+    const h = Math.round(bh * (0.1 + rnd() * rnd() * 0.32))
     const lit: number[] = []
     for (let i = 0; i < 80; i++) lit.push(rnd())
     blds.push({ x, w, h, tone: Math.floor(rnd() * 3), lit, tank: rnd() < 0.55, dish: rnd() < 0.2, sign: rnd() < 0.22 ? Math.floor(rnd() * 3) : -1 })
@@ -191,7 +191,7 @@ function drawCity(b: Ctx, bw: number, bh: number, city: City, cam: number, t: nu
   b.fillStyle = ridge
   for (let x = 0; x < bw; x++) {
     const wx = Math.floor(x + offFar) % city.mw
-    const hh = Math.round(gy - bh * 0.2 - city.hills[wx])
+    const hh = Math.round(gy - bh * 0.26 - city.hills[wx])
     b.fillRect(x, hh, 1, gy - hh)
     if (city.hills[wx] > 7 && wx % 4 < 2) b.fillRect(x, hh - 2, 1, 2)
   }
@@ -223,20 +223,20 @@ function drawCity(b: Ctx, bw: number, bh: number, city: City, cam: number, t: nu
   // Charminar: four minarets, the arch, floodlit amber at night
   {
     const x = city.char - off
-    if (x < bw && x + 26 > 0) {
+    if (x < bw && x + 39 > 0) {
       const stone = rgb(mix(mix(hex('#1a2630'), hex('#c8a57a'), day), hex('#d9a75a'), night * 0.55))
       const deep = rgb(mix(hex('#0a0f14'), hex('#6e5640'), day))
       b.fillStyle = stone
-      b.fillRect(x + 3, gy - 15, 18, 15)
-      b.fillRect(x + 2, gy - 18, 20, 3)
-      for (const mx of [x + 1, x + 20]) {
-        b.fillRect(mx, gy - 30, 3, 30)
-        b.fillRect(mx - 1, gy - 22, 5, 1); b.fillRect(mx - 1, gy - 27, 5, 1)
-        b.fillRect(mx, gy - 32, 3, 2); b.fillRect(mx + 1, gy - 34, 1, 2)
+      b.fillRect(x + 5, gy - 23, 27, 23)
+      b.fillRect(x + 3, gy - 27, 30, 5)
+      for (const mx of [x + 2, x + 30]) {
+        b.fillRect(mx, gy - 45, 5, 45)
+        b.fillRect(mx - 2, gy - 33, 8, 2); b.fillRect(mx - 2, gy - 41, 8, 2)
+        b.fillRect(mx, gy - 48, 5, 3); b.fillRect(mx + 2, gy - 51, 2, 3)
       }
       b.fillStyle = deep
-      b.fillRect(x + 9, gy - 10, 6, 10); b.fillRect(x + 10, gy - 11, 4, 1)
-      for (let i = 0; i < 5; i++) b.fillRect(x + 4 + i * 4, gy - 17, 2, 1)
+      b.fillRect(x + 14, gy - 15, 9, 15); b.fillRect(x + 15, gy - 17, 6, 2)
+      for (let i = 0; i < 5; i++) b.fillRect(x + 6 + i * 6, gy - 26, 3, 2)
     }
   }
   // Cyber Towers: the stepped glass curve of HITEC City
@@ -245,7 +245,7 @@ function drawCity(b: Ctx, bw: number, bh: number, city: City, cam: number, t: nu
     if (x < bw && x + 36 > 0) {
       const glass = mix(hex('#10262c'), hex('#6e9aa6'), day)
       for (let i = 0; i < 34; i++) {
-        const hh = Math.round(bh * 0.32 * Math.sqrt(1 - ((i - 17) / 18) ** 2))
+        const hh = Math.round(bh * 0.42 * Math.sqrt(1 - ((i - 17) / 18) ** 2))
         b.fillStyle = rgb(mix(glass, hex('#0b1418'), (i % 4 === 0 ? 0.25 : 0) * (1 - day)))
         b.fillRect(x + i, gy - hh, 1, hh)
         for (let wy = gy - hh + 2; wy < gy - 1; wy += 2) {
@@ -416,7 +416,7 @@ export default function PixelStory({ containerSelector = '.scroll-snap-container
     const buf = document.createElement('canvas'), b = buf.getContext('2d')
     if (!g || !out || !b) return
     const still = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const PX = 3
+    const PX = 4
     let W = 0, H = 0, S = 3, bw = 0, bh = 0, city = makeCity(10, 10), raf = 0, lastFrame = 0
     let hour = hourNow(), hourAt = 0
 
@@ -430,7 +430,7 @@ export default function PixelStory({ containerSelector = '.scroll-snap-container
 
     const resize = () => {
       W = window.innerWidth; H = window.innerHeight
-      S = W < 700 ? 2 : W < 1100 ? 3 : 4
+      S = W < 700 ? 3 : W < 1100 ? 4 : 5
       bw = Math.ceil(W / PX); bh = Math.ceil(H / PX)
       buf.width = bw; buf.height = bh
       bg.width = W; bg.height = H; fg.width = W; fg.height = H
