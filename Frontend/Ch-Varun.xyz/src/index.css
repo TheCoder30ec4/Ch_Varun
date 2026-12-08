@@ -704,12 +704,13 @@ body,
   width: 100%;
   height: 100vh;
   overflow-y: scroll;
-  scroll-snap-type: y mandatory;
+  scroll-snap-type: none;
+  scroll-behavior: smooth;
   position: fixed;
   top: 0;
   left: 0;
   z-index: 1;
-  /* scroll-behavior intentionally omitted — JS scrollIntoView handles it */
+  /* free scrolling: sections no longer snap */
 }
 
 .scroll-snap-container::-webkit-scrollbar {
@@ -732,8 +733,6 @@ body,
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
   position: relative;
   padding: 0;
   box-sizing: border-box;
@@ -873,140 +872,7 @@ body,
   color: var(--color-text);
 }
 
-/* Floating Chat Button (FAB) */
-.chat-fab {
-  position: fixed;
-  right: var(--space-6);
-  bottom: var(--space-6);
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  color: #1a1a1a;
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 8px 28px rgba(212, 175, 55, 0.35), 0 2px 6px rgba(0, 0, 0, 0.4);
-  z-index: 60;
-  transition: transform var(--ease-fast), box-shadow var(--ease-default);
-}
 
-.chat-fab:hover {
-  transform: translateY(-2px) scale(1.04);
-  box-shadow: 0 12px 36px rgba(212, 175, 55, 0.5), 0 4px 10px rgba(0, 0, 0, 0.5);
-}
-
-.chat-fab .pulse-ring {
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  border: 1.5px solid var(--color-accent);
-  opacity: 0.5;
-  animation: fabPulse 1.8s ease-out infinite;
-  pointer-events: none;
-}
-
-@keyframes fabPulse {
-  0% {
-    transform: scale(0.85);
-    opacity: 0.6;
-  }
-
-  80% {
-    transform: scale(1.6);
-    opacity: 0;
-  }
-
-  100% {
-    transform: scale(1.6);
-    opacity: 0;
-  }
-}
-
-.chat-fab svg {
-  width: 26px;
-  height: 26px;
-}
-
-/* Periodic nudge so visitors notice the assistant. Runs on a long cycle so
-   it reads as an invitation, not a demand — and stops once they interact. */
-@keyframes chat-fab-wiggle {
-  0%, 82%, 100% { transform: rotate(0) scale(1); }
-  84% { transform: rotate(-12deg) scale(1.08); }
-  87% { transform: rotate(10deg) scale(1.08); }
-  90% { transform: rotate(-8deg) scale(1.06); }
-  93% { transform: rotate(6deg) scale(1.04); }
-  96% { transform: rotate(-3deg) scale(1.02); }
-}
-
-.chat-fab.nudge {
-  animation: chat-fab-wiggle 9s ease-in-out infinite;
-}
-
-/* Hover must win over the wiggle, or the button jitters under the cursor. */
-.chat-fab.nudge:hover {
-  animation: none;
-}
-
-.chat-bubble {
-  position: fixed;
-  right: calc(var(--space-6) + 74px);
-  bottom: calc(var(--space-6) + 14px);
-  z-index: 60;
-  max-width: 210px;
-  padding: 10px 14px;
-  border-radius: 14px 14px 2px 14px;
-  background: var(--color-accent);
-  color: #1a1a1a;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1.35;
-  box-shadow: 0 8px 24px rgba(212, 175, 55, 0.3), 0 2px 6px rgba(0, 0, 0, 0.35);
-  cursor: pointer;
-  border: none;
-  text-align: left;
-  animation: chat-bubble-in 0.4s var(--ease-transform) both;
-}
-
-@keyframes chat-bubble-in {
-  from { opacity: 0; transform: translateY(6px) scale(0.94); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-.chat-bubble .chat-bubble-dismiss {
-  position: absolute;
-  top: -7px;
-  right: -7px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: none;
-  background: #1a1a1a;
-  color: var(--color-accent);
-  font-size: 12px;
-  line-height: 1;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chat-fab.nudge { animation: none; }
-  .chat-bubble { animation: none; }
-}
-
-@media (max-width: 768px) {
-  .chat-bubble { max-width: 160px; font-size: var(--text-xs); }
-}
-
-.chat-fab.hidden {
-  opacity: 0;
-  pointer-events: none;
-  transform: scale(0.7);
-}
 
 .about {
   padding: 8rem var(--space-12) 8rem;
@@ -3141,7 +3007,6 @@ body,
 /* GPU-promote animated elements so they don't trigger layout */
 .cat-stage,
 .rabbit-stage,
-.chat-fab,
 .pulse-ring,
 .liquid-canvas-wrapper {
   will-change: transform;
@@ -3186,7 +3051,7 @@ body,
 
   /* ── Scroll-snap container ── */
   .scroll-snap-container {
-    scroll-snap-type: y mandatory;
+    scroll-snap-type: none;
   }
 
   /* ── Home page ── */
@@ -3325,14 +3190,6 @@ body,
     gap: var(--space-8);
   }
 
-  /* ── Chat FAB — move to bottom-right clear of bottom-nav ── */
-  .chat-fab {
-    bottom: 5rem;
-    right: var(--space-4);
-    width: 48px;
-    height: 48px;
-  }
-
   /* ── Cat & rabbit pet animations — hidden on mobile ── */
   .cat-stage,
   .rabbit-stage {
@@ -3370,7 +3227,7 @@ summary:focus-visible,
   }
   .socials a { display: inline-flex; align-items: center; justify-content: center; }
   /* Keep the 20px visible circle; only the hit area grows. */
-  .chat-bubble .chat-bubble-dismiss::before { content: ''; position: absolute; inset: -12px; }
+  .pixel-bubble-x::before { content: ''; position: absolute; inset: -11px; }
   .blogs .filters button,
   .bll-filter-btn,
   .contact-form .submit,
@@ -3397,3 +3254,211 @@ summary:focus-visible,
 /* Theme the browser parts the page did not draw; balance wrapped heads. */
 ::selection { background: var(--color-accent); color: var(--color-bg); }
 h1, h2, h3 { text-wrap: balance; }
+
+/* Background story canvas (home scroll only): fixed under the panels, never interactive. */
+.pixel-city,
+.pixel-hero {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  image-rendering: pixelated;
+  animation: pixel-in 1.2s ease-out both;
+}
+.pixel-city { z-index: 0; }
+/* above the panels so the character can stand on the photo, cards and form */
+.pixel-hero { z-index: 40; }
+@keyframes pixel-in { from { opacity: 0; } to { opacity: 1; } }
+
+.pixel-hit {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 45;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  will-change: transform;
+}
+.pixel-hit:focus-visible { outline: 2px dashed var(--color-accent); outline-offset: 2px; }
+
+.pixel-bubble {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 46;
+  max-width: 230px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  will-change: transform;
+}
+.pixel-bubble.on { opacity: 1; pointer-events: auto; }
+.pixel-bubble-text {
+  display: block;
+  padding: 8px 12px;
+  background: var(--color-accent);
+  color: #1a1a1a;
+  border: 0;
+  box-shadow: 0 0 0 3px #1a1a1a, 4px 4px 0 3px rgba(0, 0, 0, 0.45);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+/* square pixel tail pointing at the character */
+.pixel-bubble::after {
+  content: '';
+  position: absolute;
+  left: calc(50% + var(--tail, 0px) - 6px);
+  bottom: -9px;
+  width: 12px;
+  height: 6px;
+  background: var(--color-accent);
+  box-shadow: 0 3px 0 0 #1a1a1a;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.pixel-bubble-x {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  background: #1a1a1a;
+  color: var(--color-accent);
+  font: 700 13px/1 var(--font-mono);
+  cursor: pointer;
+}
+@media (max-width: 700px) { .pixel-bubble { max-width: 180px; } .pixel-bubble-text { font-size: 11px; } }
+
+.menu-glyph {
+  display: grid;
+  grid-template-columns: repeat(3, 5px);
+  gap: 3px;
+}
+.menu-glyph i { width: 5px; height: 5px; background: currentColor; display: block; }
+.menu-glyph i:nth-child(5) { background: var(--color-accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-city, .pixel-hero { animation: none; }
+  .pixel-bubble { transition: none; }
+}
+
+/* Pixel chat: a speech bubble that rides next to the character */
+.pixel-chat-wrap {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 47;
+  width: 320px;
+  max-width: 88vw;
+  pointer-events: none;
+  will-change: transform;
+}
+.pixel-chat-wrap:has(.pixel-chat:not([hidden])) { pointer-events: auto; }
+.pixel-chat {
+  position: relative;
+  background: var(--color-accent);
+  color: #1a1a1a;
+  box-shadow: 0 0 0 3px #1a1a1a, 5px 5px 0 3px rgba(0, 0, 0, 0.45);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.45;
+  padding: 8px 10px 10px;
+}
+.pixel-chat[hidden] { display: none; }
+.pixel-chat::after {
+  content: '';
+  position: absolute;
+  left: calc(50% + var(--tail, 0px) - 6px);
+  width: 12px;
+  height: 6px;
+  background: var(--color-accent);
+}
+.pixel-chat-wrap[data-side="above"] .pixel-chat::after {
+  bottom: -9px;
+  box-shadow: 0 3px 0 0 #1a1a1a;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.pixel-chat-wrap[data-side="below"] .pixel-chat::after {
+  top: -9px;
+  box-shadow: 0 -3px 0 0 #1a1a1a;
+  clip-path: polygon(50% 0, 0 100%, 100% 100%);
+}
+.pixel-chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+.pixel-chat-x {
+  border: 0;
+  background: #1a1a1a;
+  color: var(--color-accent);
+  width: 20px;
+  height: 20px;
+  line-height: 1;
+  font: inherit;
+  cursor: pointer;
+}
+.pixel-chat-log {
+  max-height: 38vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pixel-chat-msg { overflow-wrap: anywhere; }
+.pixel-chat-msg p { margin: 0 0 4px; }
+.pixel-chat-msg a { color: inherit; text-decoration: underline; }
+.pixel-chat-msg.user {
+  align-self: flex-end;
+  max-width: 85%;
+  background: #1a1a1a;
+  color: var(--color-accent);
+  padding: 4px 8px;
+}
+.pixel-chat-dots { animation: pixel-chat-blink 1s steps(2, start) infinite; }
+@keyframes pixel-chat-blink { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .pixel-chat-dots { animation: none; }
+}
+.pixel-chat-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.pixel-chat-chips button {
+  border: 2px solid #1a1a1a;
+  background: transparent;
+  color: #1a1a1a;
+  font: inherit;
+  font-size: 11px;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+.pixel-chat-chips button:hover { background: #1a1a1a; color: var(--color-accent); }
+.pixel-chat-form { display: flex; gap: 5px; margin-top: 8px; }
+.pixel-chat-form input {
+  flex: 1;
+  min-width: 0;
+  background: #1a1a1a;
+  color: var(--color-accent);
+  border: 2px solid #1a1a1a;
+  font: inherit;
+  padding: 5px 7px;
+}
+.pixel-chat-form input::placeholder { color: var(--color-accent); opacity: 0.6; }
+.pixel-chat-form button {
+  background: #1a1a1a;
+  color: var(--color-accent);
+  border: 2px solid #1a1a1a;
+  font: inherit;
+  font-weight: 700;
+  padding: 0 10px;
+  cursor: pointer;
+}

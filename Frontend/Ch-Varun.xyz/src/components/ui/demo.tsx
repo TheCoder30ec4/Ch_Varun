@@ -1,17 +1,34 @@
-import { useRef, useEffect, useState } from 'react';
+import { Suspense, lazy, useRef, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CircleMenu } from './circle-menu';
 import { resolveUrl } from '../../lib/api';
 import { useSiteSettings, useTaglines } from '../../lib/content';
 import { trackPageView } from '../../lib/analytics';
 
+const PixelStory = lazy(() => import('./pixel-story'));
+
+// Load the pixel story only once the browser is idle, so it never competes with first paint.
+function useIdle() {
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(() => setIdle(true), { timeout: 2500 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(() => setIdle(true), 1200);
+    return () => window.clearTimeout(id);
+  }, []);
+  return idle;
+}
+
 const allNavItems = [
-  { label: 'Home',       id: 'home',    icon: null, hint: 'psst.. click me' },
+  { label: 'Home',       id: 'home',    icon: null },
   { label: 'About Me',   id: 'about',   icon: null },
   { label: 'Experience', id: 'experience', icon: null },
-  { label: 'Projects',   id: 'works',   icon: null, hint: 'fresh projects, zero bugs* (*allegedly)' },
-  { label: 'Testimonials', id: 'testimonials', icon: null, hint: 'kind words from people who survived working with me' },
-  { label: 'Blogs',      id: 'blogs',   icon: null, hint: 'words words words, click a blog!' },
+  { label: 'Projects',   id: 'works',   icon: null },
+  { label: 'Testimonials', id: 'testimonials', icon: null },
+  { label: 'Blogs',      id: 'blogs',   icon: null },
   { label: 'Contact Me', id: 'contact', icon: null },
 ];
 
@@ -26,26 +43,24 @@ const FALLBACK_PROMPTS: Record<string, string> = {
   works: 'Ask me what he has been building lately.',
   testimonials: 'Ask me what people say about working with him.',
   blogs: 'Ask me what he has been writing about.',
-  contact: 'I can pass a message straight to Varun — just tell me who you are.',
+  contact: 'Want to chat with me?',
 };
 
 interface SiteLayoutProps {
   children: React.ReactNode;
-  onChatOpen?: () => void;
   hasTestimonials?: boolean;
 }
 
-export default function SiteLayout({ children, onChatOpen, hasTestimonials = false }: SiteLayoutProps) {
+export default function SiteLayout({ children, hasTestimonials = false }: SiteLayoutProps) {
   const navItems = allNavItems.filter((n) => n.id !== 'testimonials' || hasTestimonials);
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [activeSection, setActiveSection] = useState('home');
   const { pathname } = useLocation();
-  // Assistant nudge: a wiggle plus a one-line invitation, shown a few seconds
+  // Assistant nudge: the pixel character speaks a one-line invitation a few seconds
   // in. Dismissed for the session once the visitor engages, so it invites
   // rather than nags.
   const [showBubble, setShowBubble] = useState(false);
-  const [nudge, setNudge] = useState(false);
   const [nudgeDone, setNudgeDone] = useState(() => {
     try {
       return sessionStorage.getItem('chat_nudge_seen') === '1';
@@ -54,6 +69,7 @@ export default function SiteLayout({ children, onChatOpen, hasTestimonials = fal
     }
   });
 
+  const idle = useIdle();
   const navigate = useNavigate();
   const [clock, setClock] = useState('');
   const { settings: site } = useSiteSettings();
@@ -148,12 +164,10 @@ export default function SiteLayout({ children, onChatOpen, hasTestimonials = fal
     if (nudgeDone) return;
     // Longer pause on first load — let them look before interrupting.
     const delay = activeSection === 'home' ? 6000 : 2500;
-    const wiggleAt = setTimeout(() => setNudge(true), delay);
     const bubbleAt = setTimeout(() => setShowBubble(true), delay + 400);
     // Retract on its own; the wiggle keeps cycling quietly.
     const hideAt = setTimeout(() => setShowBubble(false), delay + 9000);
     return () => {
-      clearTimeout(wiggleAt);
       clearTimeout(bubbleAt);
       clearTimeout(hideAt);
     };
@@ -161,7 +175,6 @@ export default function SiteLayout({ children, onChatOpen, hasTestimonials = fal
 
   const dismissNudge = () => {
     setShowBubble(false);
-    setNudge(false);
     setNudgeDone(true);
     try {
       sessionStorage.setItem('chat_nudge_seen', '1');
@@ -170,7 +183,6 @@ export default function SiteLayout({ children, onChatOpen, hasTestimonials = fal
 
   const openChat = () => {
     dismissNudge();
-    onChatOpen?.();
   };
 
   const scrollToPage = (idx: number) => {
@@ -233,37 +245,29 @@ export default function SiteLayout({ children, onChatOpen, hasTestimonials = fal
         }}
       >
         <CircleMenu
-          items={navItems.map((n, i) => ({ label: n.label, icon: String(i + 1).padStart(2, '0'), hint: n.hint, href: '#' + n.id }))}
+          items={navItems.map((n, i) => ({ label: n.label, icon: String(i + 1).padStart(2, '0'), href: '#' + n.id }))}
           activeIndex={activeIdx}
           onItemClick={(idx) => scrollToPage(idx)}
         />
       </div>
 
-      {/* Nudge bubble — invites the visitor to try the assistant. */}
-      {showBubble && !nudgeDone && (
-        <div key={activeSection} className="chat-bubble" role="status" onClick={openChat}>
-          {taglines?.[activeSection] ?? FALLBACK_PROMPTS[activeSection] ?? FALLBACK_PROMPTS.home}
-          <button
-            className="chat-bubble-dismiss"
-            aria-label="Dismiss"
-            onClick={(e) => { e.stopPropagation(); dismissNudge(); }}
-          >
-            ×
-          </button>
-        </div>
+      {/* Varun's AI: the pixel character is the way into the chat. Its bubble
+          carries the section's prompt; on Contact it always asks. */}
+      {idle && (
+        <Suspense fallback={null}>
+          <PixelStory
+            prompt={
+              activeSection === 'contact'
+                ? FALLBACK_PROMPTS.contact
+                : showBubble && !nudgeDone
+                  ? taglines?.[activeSection] ?? FALLBACK_PROMPTS[activeSection] ?? FALLBACK_PROMPTS.home
+                  : null
+            }
+            onOpen={openChat}
+            onDismiss={activeSection === 'contact' ? undefined : dismissNudge}
+          />
+        </Suspense>
       )}
-
-      {/* Floating chat button — always visible, opens popup */}
-      <button
-        className={`chat-fab${nudge && !nudgeDone ? ' nudge' : ''}`}
-        aria-label="Chat with Varun's assistant"
-        onClick={openChat}
-      >
-        <div className="pulse-ring" />
-        <svg viewBox="0 0 24 24" fill="currentColor">
-          <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12h-8v-2h8v2zm0-4h-8V8h8v2z" />
-        </svg>
-      </button>
     </div>
   );
 }
