@@ -169,7 +169,7 @@ The web image is built before `api` exists, so the prerender step cannot reach i
 - Any `/blog/<x>` or `/experience/<x>` that is not prerendered also returns 200: the SPA decides whether the slug exists and renders its own NotFound. This is a deliberate trade-off, so a deleted post is a soft 404 until the next redeploy.
 - Every other unknown path returns the SPA shell with HTTP 404.
 - Security headers live in one file, `Frontend/Ch-Varun.xyz/nginx/security-headers.conf`, included in every location (including `/assets/`).
-- CSP is enforcing (`Content-Security-Policy`). A Playwright sweep of the main pages plus the chat bubble showed zero violations. Adding a new third-party host (image, script, API, embed) means adding it to that file, or the browser blocks it.
+- CSP is enforcing (`Content-Security-Policy`). A Playwright sweep of the main pages plus the chat bubble showed zero violations. Adding a new third-party host (image, script, API, embed) means adding it to that file, or the browser blocks it. Cloudflare Web Analytics injects its beacon at the edge, so its two hosts must stay in the CSP.
 
 ## 6. Rollback
 - Fast: Coolify -> resource -> Deployments -> pick the last good deployment -> Redeploy / Rollback (reuses the previous image or commit).
