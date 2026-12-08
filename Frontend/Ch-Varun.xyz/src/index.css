@@ -3410,7 +3410,8 @@ h1, h2, h3 { text-wrap: balance; }
   cursor: pointer;
 }
 .pixel-chat-log {
-  max-height: 38vh;
+  /* header + form take ~130px; keep the whole bubble on screen */
+  max-height: max(80px, min(38vh, calc(var(--room, 100vh) - 130px)));
   overflow-y: auto;
   display: flex;
   flex-direction: column;

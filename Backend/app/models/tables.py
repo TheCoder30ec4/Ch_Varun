@@ -9,10 +9,12 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, String, Text, Integer, DateTime, JSON
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import DDL, Boolean, String, Text, Integer, DateTime, JSON, event
 from sqlalchemy.dialects.postgresql import UUID, ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.config import settings
 from app.database.core import Base
 
 
@@ -170,3 +172,40 @@ class Testimonial(TimestampMixin, Base):
     link_url: Mapped[str | None] = mapped_column(String(700), nullable=True)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     published: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+# The vector column below needs the extension, so create it ahead of any create_all().
+event.listen(
+    Base.metadata, "before_create", DDL("CREATE EXTENSION IF NOT EXISTS vector")
+)
+
+
+class KnowledgeChunk(Base):
+    """One embedded passage of site content or the resume, searched by the chat agent."""
+
+    __tablename__ = "knowledge_chunks"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    # about|experience|work|blog|testimonial|settings|resume
+    source_type: Mapped[str] = mapped_column(String(20), index=True)
+    source_id: Mapped[str] = mapped_column(String(200), index=True)  # slug, row id, or "resume"
+    title: Mapped[str] = mapped_column(String(300))
+    content: Mapped[str] = mapped_column(Text)
+    embedding = mapped_column(Vector(settings.embedding_dim))
+    source_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    indexed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ContentRevision(Base):
+    """Log of edits to site content, so the agent can answer "what changed lately"."""
+
+    __tablename__ = "content_revisions"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    entity_type: Mapped[str] = mapped_column(String(20), index=True)
+    entity_id: Mapped[str] = mapped_column(String(200))
+    entity_label: Mapped[str] = mapped_column(String(300), default="")
+    action: Mapped[str] = mapped_column(String(10))  # created|updated|deleted
+    changed_fields: Mapped[list] = mapped_column(JSON, default=list)
+    summary: Mapped[str] = mapped_column(Text, default="")
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)

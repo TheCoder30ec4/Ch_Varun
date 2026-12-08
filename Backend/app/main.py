@@ -7,7 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings, validate_production
-from app.database.core import init_db
+from app.database.core import engine, init_db
+from app.knowledge.startup import ensure_vector_extension, init_knowledge
 from app.services import cache_service, storage_service
 from app.controllers import (
     about_controller,
@@ -16,6 +17,7 @@ from app.controllers import (
     blog_images_controller,
     blogs_controller,
     cache_controller,
+    chat_controller,
     contact_controller,
     experience_controller,
     settings_controller,
@@ -29,7 +31,9 @@ from app.controllers import (
 async def lifespan(app: FastAPI):
     validate_production(settings)
     # Create application tables on startup (idempotent).
+    ensure_vector_extension(engine)
     init_db()
+    init_knowledge(engine)
     yield
 
 
@@ -81,6 +85,7 @@ app.include_router(about_controller.router)
 app.include_router(cache_controller.router)
 app.include_router(testimonials_controller.router)
 app.include_router(sitemap_controller.router)
+app.include_router(chat_controller.router)
 
 # Uploaded images (see storage_service). Only the media/ subfolder is public.
 app.mount("/media", StaticFiles(directory=storage_service.media_dir()), name="media")

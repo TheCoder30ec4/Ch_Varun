@@ -670,6 +670,9 @@ export default function PixelStory({ containerSelector = '.scroll-snap-container
           ? `translate(${Math.round(cx)}px, ${Math.round(me.y - 17 * S)}px) translate(-50%, -100%)`
           : `translate(${Math.round(cx)}px, ${Math.round(me.y + 10)}px) translate(-50%, 0)`
         chat.style.setProperty('--tail', `${Math.round(me.x - cx)}px`)
+        // room between the bubble's anchor and the screen edge (64px clears the top bar)
+        const room = above ? me.y - 17 * S - 64 : H - me.y - 26
+        chat.style.setProperty('--room', `${Math.round(room)}px`)
         chat.dataset.side = above ? 'above' : 'below'
       }
     }
