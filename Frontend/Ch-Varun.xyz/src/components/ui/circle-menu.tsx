@@ -1,13 +1,9 @@
 'use client';
 
-import { lazy, Suspense } from 'react';
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion';
 import React, { useState, useEffect } from 'react';
 import { cn } from '../../lib/utils';
 
-const DotLottie = lazy(() =>
-  import('@lottiefiles/dotlottie-react').then((m) => ({ default: m.DotLottieReact })),
-);
 
 const CONSTANTS = {
   itemSize: 48,
@@ -111,8 +107,6 @@ interface MenuTriggerProps {
   openIcon?: React.ReactNode;
   closeIcon?: React.ReactNode;
 }
-
-const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const MenuTrigger = ({
   setIsOpen,
@@ -232,19 +226,9 @@ const MenuTrigger = ({
               }}
             >
               {openIcon ?? (
-                <Suspense fallback={<span style={{ width: '100%', height: '100%' }} />}>
-                  <DotLottie
-                    src="https://lottie.host/345ece24-2ba4-40a3-9d0e-b97288ddc696/oIxyVweUGW.lottie"
-                    loop={!reduceMotion}
-                    autoplay={!reduceMotion}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      pointerEvents: 'none',
-                      transform: 'translateY(12px)',
-                    }}
-                  />
-                </Suspense>
+                <span aria-hidden="true" className="menu-glyph">
+                  <i /><i /><i /><i /><i /><i /><i /><i /><i />
+                </span>
               )}
             </motion.span>
           )}
