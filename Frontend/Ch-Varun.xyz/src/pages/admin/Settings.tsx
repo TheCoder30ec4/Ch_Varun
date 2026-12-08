@@ -173,10 +173,12 @@ export default function Settings() {
                 <label style={lbl}>Tagline</label>
                 <input value={settings.tagline} onChange={e => patch({ tagline: e.target.value })} placeholder="Your short bio or title" style={inp} />
               </div>
-              <div style={{ marginBottom: 18 }}>
-                <label style={lbl}>Email Address</label>
-                <input value={ADMIN_EMAIL || 'Set at login'} disabled style={{ ...inp, color: 'rgba(255,255,255,0.3)', cursor: 'not-allowed' }} />
-              </div>
+              {ADMIN_EMAIL && (
+                <div style={{ marginBottom: 18 }}>
+                  <label style={lbl}>Email Address</label>
+                  <input value={ADMIN_EMAIL} disabled style={{ ...inp, color: 'rgba(255,255,255,0.3)', cursor: 'not-allowed' }} />
+                </div>
+              )}
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 <SaveButton busy={busy === 'profile'} label="Save Profile" />
               </div>
@@ -215,14 +217,7 @@ export default function Settings() {
           <div style={card}>
             <SectionHeader icon={Globe} title="Site Configuration" description="Control how your portfolio looks and behaves." />
             <form onSubmit={saveSite} style={{ padding: '18px 22px' }}>
-              <div style={{ marginBottom: 14 }}>
-                <label style={lbl}>Site Title</label>
-                <input value={settings.site_title} onChange={e => patch({ site_title: e.target.value })} style={inp} />
-              </div>
-              <div style={{ marginBottom: 18 }}>
-                <label style={lbl}>Meta Description</label>
-                <textarea value={settings.site_description} onChange={e => patch({ site_description: e.target.value })} rows={3} style={{ ...inp, height: 'auto', padding: '10px 14px', resize: 'none', fontSize: 13 }} />
-              </div>
+              {/* Site title / meta description fields are hidden: page heads now come from the build-time SEO data (seoData.ts), so editing them had no effect. */}
               <div style={{ paddingTop: 4 }}>
                 <SettingRow label="Open to Work" description="Show 'Open to Work' badge (only when no resume is uploaded)">
                   <Toggle checked={settings.open_to_work} onChange={v => patch({ open_to_work: v })} />

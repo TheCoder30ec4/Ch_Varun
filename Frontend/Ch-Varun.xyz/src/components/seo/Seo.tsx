@@ -7,6 +7,9 @@ import { headTags, ldDoc, type PageMeta } from './seoData';
 // at module load, before React hoists its own.
 const staticTitle = typeof document === 'undefined' ? null : document.head.querySelector('title');
 
+// Same value as the static tag in index.html, which is dropped above.
+const ROBOTS = 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1';
+
 export default function Seo({ meta }: { meta: PageMeta }) {
   useLayoutEffect(() => {
     document.head.querySelectorAll('[data-ssg]').forEach(n => n.remove());
@@ -14,7 +17,8 @@ export default function Seo({ meta }: { meta: PageMeta }) {
   }, []);
   return (
     <>
-      <title>{meta.title}</title>
+      <title>{meta.title || 'Ch Varun'}</title>
+      <meta name="robots" content={ROBOTS} />
       {headTags(meta).map(({ tag, attrs }) => {
         const key = `${attrs.name ?? attrs.property ?? attrs.rel}:${attrs.content ?? attrs.href}`;
         return tag === 'meta' ? <meta key={key} {...attrs} /> : <link key={key} {...attrs} />;

@@ -81,7 +81,10 @@ async function main() {
   let blogs, experiences = [], testimonialCount = null, source = 'api';
   try {
     const rows = await getJson('/blogs');
-    blogs = rows.filter(b => b.published).map(b => {
+    // Slugs become file paths under dist/: refuse anything that is not a plain slug.
+    const SAFE_SLUG = /^[a-z0-9][a-z0-9-]*$/;
+    const safe = (kind, x) => SAFE_SLUG.test(String(x.slug)) || (console.warn(`[prerender] skipping ${kind} with unsafe slug: ${JSON.stringify(x.slug)}`), false);
+    blogs = rows.filter(b => b.published && safe('blog', b)).map(b => {
       const iso = b.date_published ?? b.created_at;
       return {
         slug: b.slug, title: b.title, excerpt: b.excerpt ?? '', image: b.image ?? '',
@@ -90,7 +93,7 @@ async function main() {
         dateModified: b.updated_at ? String(b.updated_at).slice(0, 10) : '',
       };
     });
-    experiences = await getJson('/experiences');
+    experiences = (await getJson('/experiences')).filter(e => safe('experience', e));
     testimonialCount = (await getJson('/testimonials')).length;
   } catch (err) {
     source = 'static';
