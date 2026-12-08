@@ -745,31 +745,6 @@ body,
   padding: 0;
 }
 
-/* Toggle button */
-.nav-toggle {
-  margin-top: var(--space-2);
-  height: 36px;
-  display: grid;
-  place-items: center;
-  color: var(--color-text-50);
-  border-top: 1px solid var(--color-line);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
-  transition: color var(--ease-default);
-  cursor: pointer;
-  background: none;
-  border: none;
-  width: 100%;
-}
-
-.nav-toggle:hover {
-  color: var(--color-text);
-}
-
-
-
 .about {
   padding: 8rem var(--space-12) 8rem;
   display: grid;
