@@ -81,6 +81,19 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
+    @field_validator(
+        "smtp_port", "smtp_use_tls", "smtp_use_ssl", "cookie_secure",
+        "jwt_expire_minutes", "access_token_minutes", "refresh_token_minutes",
+        "llm_timeout_s", "embedding_dim",
+        mode="before",
+    )
+    @classmethod
+    def _empty_is_default(cls, v, info):
+        # An empty env var (e.g. unset Coolify field) means "use the default".
+        if isinstance(v, str) and not v.strip():
+            return cls.model_fields[info.field_name].default
+        return v
+
     @field_validator("database_url")
     @classmethod
     def _normalize_db_url(cls, v: str) -> str:

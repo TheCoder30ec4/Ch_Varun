@@ -13,10 +13,21 @@ from fastapi import HTTPException, Request, status
 _hits: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 _lock = threading.Lock()
 
+# Idle keys (newest hit older than the window) are dropped every PRUNE_EVERY calls.
+PRUNE_EVERY = 200
+_calls = 0
+
+
+def _prune(now: float, window_s: int) -> None:
+    for k in [k for k, q in _hits.items() if not q or now - q[-1] >= window_s]:
+        del _hits[k]
+
 
 def reset() -> None:
+    global _calls
     with _lock:
         _hits.clear()
+        _calls = 0
 
 
 def rate_limit(name: str, limit: int, window_s: int):
@@ -25,7 +36,11 @@ def rate_limit(name: str, limit: int, window_s: int):
     def dep(request: Request) -> None:
         key = (name, request.client.host if request.client else "unknown")
         now = time.monotonic()
+        global _calls
         with _lock:
+            _calls += 1
+            if _calls % PRUNE_EVERY == 0:
+                _prune(now, window_s)
             q = _hits[key]
             while q and now - q[0] >= window_s:
                 q.popleft()

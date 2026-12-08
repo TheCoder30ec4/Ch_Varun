@@ -17,8 +17,8 @@ _CACHE = {"Cache-Control": "public, max-age=3600"}
 
 
 @router.get("/sitemap.xml")
-def sitemap_index():
-    return Response(sitemap_service.render_index(), media_type=_XML, headers=_CACHE)
+def sitemap_index(db: Session = Depends(get_db)):
+    return Response(sitemap_service.render_index(db), media_type=_XML, headers=_CACHE)
 
 
 @router.get("/sitemaps/{name}.xml")

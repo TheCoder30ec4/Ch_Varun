@@ -10,6 +10,7 @@ import urllib.request
 from datetime import datetime, timezone
 from xml.sax.saxutils import escape
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import settings as cfg
@@ -67,14 +68,14 @@ def _blocks(db: Session, name: str) -> list[str]:
     if name == "blogs":
         blogs = db.query(Blog).filter(Blog.published.is_(True)).order_by(Blog.created_at).all()
         return [
-            _url_block(f"{base}/blog/{b.slug}", _lastmod(b.updated_at), "monthly", "0.8")
+            _url_block(f"{base}/blog/{urllib.parse.quote(b.slug, safe='')}", _lastmod(b.updated_at), "monthly", "0.8")
             for b in blogs
         ]
 
     if name == "experience":
         exps = db.query(Experience).order_by(Experience.created_at).all()
         return [
-            _url_block(f"{base}/experience/{e.slug}", _lastmod(e.updated_at), "monthly", "0.7")
+            _url_block(f"{base}/experience/{urllib.parse.quote(e.slug, safe='')}", _lastmod(e.updated_at), "monthly", "0.7")
             for e in exps
         ]
 
@@ -86,16 +87,26 @@ def render_section(db: Session, name: str) -> str:
     return _urlset(_blocks(db, name))
 
 
-def render_index() -> str:
+def _section_lastmod(db: Session, name: str) -> str:
+    """Newest updated_at among a section's rows (today for static pages / empty tables)."""
+    if name == "blogs":
+        q = db.query(func.max(Blog.updated_at)).filter(Blog.published.is_(True))
+    elif name == "experience":
+        q = db.query(func.max(Experience.updated_at))
+    else:
+        return _today()
+    return _lastmod(q.scalar())
+
+
+def render_index(db: Session) -> str:
     """The <sitemapindex> XML pointing at each section."""
     base = cfg.site_url.rstrip("/")
-    today = _today()
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n\n'
         + "\n".join(
             f"  <sitemap>\n    <loc>{base}/sitemaps/{name}.xml</loc>\n    "
-            f"<lastmod>{today}</lastmod>\n  </sitemap>"
+            f"<lastmod>{_section_lastmod(db, name)}</lastmod>\n  </sitemap>"
             for name in SECTIONS
         )
         + "\n\n</sitemapindex>\n"

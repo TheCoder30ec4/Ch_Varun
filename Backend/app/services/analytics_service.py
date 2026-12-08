@@ -34,18 +34,16 @@ RESUME_DOWNLOAD_PATH = "/resume/download"
 
 
 def client_ip(request: Request) -> str | None:
-    """Real client IP, preferring proxy headers over the socket peer.
+    """Real client IP.
 
-    Render (and any CDN in front of it) terminates TLS, so `request.client`
-    is the proxy -- the original address arrives in these headers instead.
+    Cloudflare overwrites CF-Connecting-IP at the edge and the origin is only
+    reachable through the tunnel, so that header is trustworthy. Otherwise use
+    the socket peer, which uvicorn already resolves from X-Forwarded-For for
+    trusted proxies. Raw X-Forwarded-For is never read: clients can forge it.
     """
     cf = request.headers.get("cf-connecting-ip")
     if cf:
-        return cf
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        # Left-most entry is the original client; the rest are proxy hops.
-        return forwarded.split(",")[0].strip()
+        return cf.strip()
     return request.client.host if request.client else None
 
 
