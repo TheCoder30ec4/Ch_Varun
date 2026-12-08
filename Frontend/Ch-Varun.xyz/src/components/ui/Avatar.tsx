@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { resolveUrl } from '../../lib/api';
 
 function initials(name: string): string {
@@ -11,12 +10,11 @@ function initials(name: string): string {
 
 // Photo when avatar_url is set, otherwise an initials monogram.
 export default function Avatar({ name, url, size = 48 }: { name: string; url: string | null; size?: number }) {
-  const [failed, setFailed] = useState<string | null>(null);
   const box: React.CSSProperties = { width: size, height: size, borderRadius: '50%', flexShrink: 0 };
-  if (url && failed !== url) {
+  if (url) {
     // /blog-images/... paths are served by the API origin.
     const src = url.startsWith('/') ? resolveUrl(url) ?? url : url;
-    return <img src={src} alt="" loading="lazy" onError={() => setFailed(url)} style={{ ...box, objectFit: 'cover' }} />;
+    return <img src={src} alt="" loading="lazy" style={{ ...box, objectFit: 'cover' }} />;
   }
   return (
     <div
