@@ -1,19 +1,20 @@
-"""Image uploads to Supabase Storage (bucket: Website_Photos).
+"""Image uploads, stored on the api's own `uploads` volume.
 
 Every image upload endpoint (experience logo/image, work image, blog image,
-about photo) validates + stores through here so the type/size rules and the
-Supabase client setup live in one place.
+about photo) validates + stores through here so the type/size rules live in one
+place. Files land in `{upload_dir}/media/{prefix}/{uuid}.{ext}` and are served
+by main.py at `{public_api_url}/media/...`.
 """
 from __future__ import annotations
 
+import re
 import uuid
+from pathlib import Path
 
 from fastapi import HTTPException, UploadFile, status
-from supabase import Client, create_client
 
 from app.config import settings as cfg
 
-BUCKET = "Website_Photos"
 MAX_IMAGE_BYTES = 2 * 1024 * 1024  # 2 MB
 
 ALLOWED_TYPES = {
@@ -24,14 +25,17 @@ ALLOWED_TYPES = {
     "image/avif": "avif",
 }
 
-_client: Client | None = None
+_PREFIX = re.compile(r"^[a-z0-9-]+$")
 
 
-def _get_client() -> Client:
-    global _client
-    if _client is None:
-        _client = create_client(cfg.supabase_url, cfg.supabase_service_key)
-    return _client
+def media_dir() -> Path:
+    d = Path(cfg.upload_dir) / "media"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _url_prefix() -> str:
+    return cfg.public_api_url.rstrip("/") + "/media/"
 
 
 async def read_limited(file: UploadFile, max_bytes: int, what: str = "File") -> bytes:
@@ -83,24 +87,23 @@ def validate_image(content_type: str | None, data: bytes) -> str:
 
 
 def upload(data: bytes, ext: str, content_type: str, prefix: str) -> str:
-    """Uploads to `{prefix}/{uuid}.{ext}` and returns the public URL."""
-    path = f"{prefix}/{uuid.uuid4().hex}.{ext}"
-    _get_client().storage.from_(BUCKET).upload(
-        path, data, {"content-type": content_type}
-    )
-    return _get_client().storage.from_(BUCKET).get_public_url(path)
+    """Saves to `media/{prefix}/{uuid}.{ext}` and returns its public URL."""
+    if not _PREFIX.match(prefix):
+        raise ValueError(f"bad upload prefix {prefix!r}")
+    folder = media_dir() / prefix
+    folder.mkdir(exist_ok=True)
+    name = f"{uuid.uuid4().hex}.{ext}"
+    (folder / name).write_bytes(data)
+    return f"{_url_prefix()}{prefix}/{name}"
 
 
 def delete(public_url: str | None) -> None:
-    """Best-effort delete of a previously uploaded file, given its public URL."""
-    if not public_url:
+    """Best-effort delete of a file this service stored. Other URLs (old Supabase
+    links, external images) are left alone."""
+    if not public_url or not public_url.startswith(_url_prefix()):
         return
-    marker = f"/object/public/{BUCKET}/"
-    idx = public_url.find(marker)
-    if idx == -1:
-        return
-    path = public_url[idx + len(marker):]
-    try:
-        _get_client().storage.from_(BUCKET).remove([path])
-    except Exception:  # noqa: BLE001 — best-effort cleanup, never block the request
-        pass
+    rel = public_url[len(_url_prefix()):]
+    root = media_dir().resolve()
+    path = (root / rel).resolve()
+    if path.is_relative_to(root) and path.is_file():
+        path.unlink(missing_ok=True)

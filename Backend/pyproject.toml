@@ -16,7 +16,6 @@ dependencies = [
     "qrcode[pil]>=8.0",
     "python-multipart>=0.0.12",
     "rq>=2.11.0",
-    "supabase>=2.9.0",
 ]
 
 [dependency-groups]

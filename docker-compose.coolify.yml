@@ -52,6 +52,7 @@ services:
       - SMTP_USE_TLS=${SMTP_USE_TLS:-}
       - SMTP_USE_SSL=${SMTP_USE_SSL:-}
       - INDEXNOW_KEY=${INDEXNOW_KEY:-}
+      - PUBLIC_API_URL=${PUBLIC_API_URL:-https://api.ch-varun.xyz}
     volumes:
       - uploads:/app/uploads
       - hf_cache:/home/app/.cache/huggingface
