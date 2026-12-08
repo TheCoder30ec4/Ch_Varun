@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { motion } from 'motion/react';
 
 /* ====================================================================
@@ -29,6 +29,16 @@ const LAYOUT = {
 };
 
 const DEFAULT_QUOTE = [LAYOUT.q1.text, LAYOUT.q2.text] as const;
+const LOVE_HATE_MIN_PX = 18;   // rendered floor for the love/hate pair
+
+/* love/hate floor for a given svg->px scale. Returns the font size in viewBox
+   units and the x-spread factor around the centre line. Both canvas and SVG
+   intro use this so the handoff is size-matched. Identity on desktop. */
+function loveHateFloor(scale: number) {
+  const size = Math.max(LAYOUT.love.size, LOVE_HATE_MIN_PX / scale);
+  return { size, k: size / LAYOUT.love.size };
+}
+const spreadX = (x: number, k: number) => 500 + (x - 500) * k;
 
 /** Split a tagline across the two quote lines, breaking on a word boundary. */
 function splitTagline(tagline: string): [string, string] {
@@ -100,14 +110,19 @@ function makeFontStr(font: 'cursive' | 'sans', fontSize: number) {
 function buildLines(canvasW: number, canvasH: number, ctx: CanvasRenderingContext2D): CLine[] {
   const { tx, ty, ts } = svgTransform(canvasW, canvasH);
 
+  const lh = loveHateFloor(ts(1));
+
   const make = (
     l: { text: string; x: number; y: number; size: number; font: 'cursive' | 'sans'; alpha: number },
+    x = l.x,
+    size = l.size,
+    minPx = 0,
   ): CLine => {
-    const fontSize = l === LAYOUT.label ? Math.max(ts(l.size), 14) : ts(l.size);
+    const fontSize = Math.max(ts(size), minPx);
     const fontStr  = makeFontStr(l.font, fontSize);
     return {
       text: l.text,
-      x: tx(l.x), y: ty(l.y),
+      x: tx(x), y: ty(l.y),
       fontSize, fontStr,
       alpha: l.alpha,
       left: 0, right: 0, top: 0, bottom: 0,
@@ -115,17 +130,17 @@ function buildLines(canvasW: number, canvasH: number, ctx: CanvasRenderingContex
   };
 
   const name  = make(LAYOUT.name);
-  const label = make(LAYOUT.label);
-  const love  = make(LAYOUT.love);
-  const hate  = make(LAYOUT.hate);
+  const label = make(LAYOUT.label, LAYOUT.label.x, LAYOUT.label.size, 14);
+  const love  = make(LAYOUT.love, spreadX(LAYOUT.love.x, lh.k), lh.size);
+  const hate  = make(LAYOUT.hate, spreadX(LAYOUT.hate.x, lh.k), lh.size);
   const q1    = make(LAYOUT.q1);
   const q2    = make(LAYOUT.q2);
 
   // Attach combo + strike to the "love" line
   love.comboText = hate.text;
   love.comboX    = hate.x;
-  love.strikeX1  = tx(LAYOUT.strike.x1);
-  love.strikeX2  = tx(LAYOUT.strike.x2);
+  love.strikeX1  = tx(spreadX(LAYOUT.strike.x1, lh.k));
+  love.strikeX2  = tx(spreadX(LAYOUT.strike.x2, lh.k));
 
   let lines = [name, label, love, q1, q2];
 
@@ -222,7 +237,7 @@ function buildCollisionGrid(
 const SVG_S = 0.93;   // font-size correction for SVG vs canvas
 const INTRO_DURATION_MS = 5200;
 
-function WritingIntro({ onComplete }: { onComplete: () => void }) {
+function WritingIntro({ onComplete, lh }: { onComplete: () => void; lh: { size: number; k: number } }) {
   useEffect(() => {
     const t = setTimeout(onComplete, INTRO_DURATION_MS);
     return () => clearTimeout(t);
@@ -278,10 +293,10 @@ function WritingIntro({ onComplete }: { onComplete: () => void }) {
 
       {/* ─── "love" ─── */}
       <motion.text
-        x={LAYOUT.love.x} y={LAYOUT.love.y}
+        x={spreadX(LAYOUT.love.x, lh.k)} y={LAYOUT.love.y}
         textAnchor="middle" dominantBaseline="middle"
         fontFamily={FONT_CURSIVE} fontStyle="italic"
-        fontSize={LAYOUT.love.size * SVG_S}
+        fontSize={lh.size * SVG_S}
         stroke={`rgba(255,255,255,${LAYOUT.love.alpha})`}
         strokeWidth="0.4"
         fill={`rgba(255,255,255,${LAYOUT.love.alpha})`}
@@ -298,10 +313,10 @@ function WritingIntro({ onComplete }: { onComplete: () => void }) {
 
       {/* ─── "hate" ─── */}
       <motion.text
-        x={LAYOUT.hate.x} y={LAYOUT.hate.y}
+        x={spreadX(LAYOUT.hate.x, lh.k)} y={LAYOUT.hate.y}
         textAnchor="middle" dominantBaseline="middle"
         fontFamily={FONT_CURSIVE} fontStyle="italic"
-        fontSize={LAYOUT.hate.size * SVG_S}
+        fontSize={lh.size * SVG_S}
         stroke={`rgba(255,255,255,${LAYOUT.hate.alpha})`}
         strokeWidth="0.4"
         fill={`rgba(255,255,255,${LAYOUT.hate.alpha})`}
@@ -318,8 +333,8 @@ function WritingIntro({ onComplete }: { onComplete: () => void }) {
 
       {/* ─── Strikethrough on "love" ─── */}
       <motion.line
-        x1={LAYOUT.strike.x1} y1={LAYOUT.strike.y}
-        x2={LAYOUT.strike.x2} y2={LAYOUT.strike.y}
+        x1={spreadX(LAYOUT.strike.x1, lh.k)} y1={LAYOUT.strike.y}
+        x2={spreadX(LAYOUT.strike.x2, lh.k)} y2={LAYOUT.strike.y}
         stroke="rgba(255,255,255,0.9)"
         strokeWidth="2"
         strokeLinecap="round"
@@ -387,6 +402,23 @@ export default function PongText({
   applyHeroCopy(name, tagline);
 
   const [introComplete, setIntroComplete] = useState(false);
+
+  // Container-to-viewBox scale, so the SVG intro applies the same love/hate
+  // floor as the canvas. Default 1 = desktop (no floor); measured before paint.
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      setScale(svgTransform(r.width, r.height).scale);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cellsRef  = useRef<HitCell[]>([]);
@@ -577,6 +609,7 @@ export default function PongText({
 
   return (
     <div
+      ref={boxRef}
       className={className}
       style={{ position: 'relative', width: '100%', height: '100vh' }}
     >
@@ -599,7 +632,7 @@ export default function PongText({
           pointerEvents: 'none',
         }}
       >
-        <WritingIntro onComplete={handleIntroComplete} />
+        <WritingIntro onComplete={handleIntroComplete} lh={loveHateFloor(scale)} />
       </div>
     </div>
   );
