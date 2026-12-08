@@ -48,11 +48,10 @@ const FALLBACK_PROMPTS: Record<string, string> = {
 
 interface SiteLayoutProps {
   children: React.ReactNode;
-  onChatOpen?: () => void;
   hasTestimonials?: boolean;
 }
 
-export default function SiteLayout({ children, onChatOpen, hasTestimonials = false }: SiteLayoutProps) {
+export default function SiteLayout({ children, hasTestimonials = false }: SiteLayoutProps) {
   const navItems = allNavItems.filter((n) => n.id !== 'testimonials' || hasTestimonials);
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -184,7 +183,6 @@ export default function SiteLayout({ children, onChatOpen, hasTestimonials = fal
 
   const openChat = () => {
     dismissNudge();
-    onChatOpen?.();
   };
 
   const scrollToPage = (idx: number) => {

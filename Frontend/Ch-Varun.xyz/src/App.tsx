@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 import SiteLayout from './components/ui/demo'
 import HomePage from './pages/HomePage'
@@ -15,7 +15,6 @@ const WorksPage = lazy(() => import('./pages/WorksPage'))
 const ExperiencePage = lazy(() => import('./pages/ExperiencePage'))
 const ContactPage = lazy(() => import('./pages/ContactPage'))
 const TestimonialsPage = lazy(() => import('./pages/TestimonialsPage'))
-const ChatPopup = lazy(() => import('./components/ui/ChatPopup'))
 const ExperienceDetailPage = lazy(() => import('./pages/ExperienceDetailPage'))
 const BlogDetailPage = lazy(() => import('./pages/BlogDetailPage'))
 const BlogsListPage = lazy(() => import('./pages/BlogsListPage'))
@@ -32,14 +31,14 @@ const ManageAbout = lazy(() => import('./pages/admin/ManageAbout'))
 const AdminSettings = lazy(() => import('./pages/admin/Settings'))
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'))
 
-function MainLayout({ onChatOpen }: { onChatOpen: () => void }) {
+function MainLayout() {
   // Section + nav entry exist only when the API returns published testimonials.
   const { testimonials } = useTestimonials()
   const hasTestimonials = testimonials.length > 0
   return (
     <>
       <div className="app-content-over-gradient">
-        <SiteLayout onChatOpen={onChatOpen} hasTestimonials={hasTestimonials}>
+        <SiteLayout hasTestimonials={hasTestimonials}>
           <section className="page-panel" data-page-id="home"><HomePage /></section>
           <section className="page-panel" data-page-id="about">
             <Suspense fallback={null}><AboutPage /></Suspense>
@@ -68,7 +67,6 @@ function MainLayout({ onChatOpen }: { onChatOpen: () => void }) {
 }
 
 function App() {
-  const [isChatOpen, setIsChatOpen] = useState(false)
   const { settings: site } = useSiteSettings()
   const location = useLocation()
 
@@ -92,7 +90,7 @@ function App() {
             route so it can be linked, shared and indexed. SiteLayout scrolls to
             the matching panel on load. */}
         {['/', '/about', '/experience', '/works', '/testimonials', '/contact'].map((path) => (
-          <Route key={path} path={path} element={<MainLayout onChatOpen={() => setIsChatOpen(true)} />} />
+          <Route key={path} path={path} element={<MainLayout />} />
         ))}
         <Route path="/experience/:slug" element={
           <Suspense fallback={null}><ExperienceDetailPage /></Suspense>
@@ -128,12 +126,6 @@ function App() {
         {/* No match: the SPA rewrite serves index.html for every path. */}
         <Route path="*" element={<NotFound />} />
       </Routes>
-
-      {isChatOpen && (
-        <Suspense fallback={null}>
-          <ChatPopup isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
-        </Suspense>
-      )}
 
       {/* Consent gate — analytics stays off until this is accepted. */}
       {!isAdminPath && <CookieBanner />}

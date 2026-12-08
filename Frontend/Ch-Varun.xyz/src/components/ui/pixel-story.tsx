@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import PixelChat from './pixel-chat'
 
 /*
  * Pixel story behind (and on top of) the home scroll.
@@ -38,26 +39,27 @@ const GEMS = ['#3ee6d6', '#f2c14e', '#ff6b4a', '#7ee081', '#f4efe6']
 
 /* -------------------------------------------------------------- sky by hour */
 
-// [hour, sky top, sky bottom, daylight 0..1]
-const SKY: [number, string, string, number][] = [
-  [0, '#05080d', '#0f1a22', 0],
-  [4.6, '#070b12', '#16202a', 0],
-  [5.8, '#1a2633', '#6a4a3a', 0.15],
-  [6.8, '#3b5566', '#e9955a', 0.45],
-  [9, '#6c9cb0', '#e7c99a', 0.85],
-  [12, '#7fb0c4', '#eadbb5', 1],
-  [16, '#6f9db0', '#e8bf86', 0.9],
-  [17.8, '#4a5a6a', '#f08a4a', 0.55],
-  [18.8, '#22303d', '#b0583a', 0.25],
-  [19.8, '#0c1520', '#3a2a26', 0.04],
-  [24, '#05080d', '#0f1a22', 0],
+// [hour, sky top, sky bottom, daylight 0..1, warm low-sun glow 0..1]
+const SKY: [number, string, string, number, number][] = [
+  [0, '#05080d', '#0f1a22', 0, 0],
+  [4.6, '#070b12', '#16202a', 0, 0],
+  [5.6, '#1c2a3a', '#7a4a3a', 0.2, 0.4],
+  [6.5, '#4f7a96', '#ffb070', 0.6, 0.9],
+  [8, '#78b4d6', '#ffd9a0', 0.9, 0.3],
+  [12, '#8fc7e8', '#e9f2f2', 1, 0],
+  [15.5, '#7fb6d6', '#f3dcae', 0.95, 0.15],
+  [17.4, '#6a8fb0', '#ffb066', 0.8, 0.7],
+  [18.3, '#3e5a72', '#ff7a3a', 0.55, 1],
+  [19.1, '#1f2d3d', '#c2512e', 0.25, 0.6],
+  [19.9, '#0c1520', '#3a2a26', 0.04, 0.1],
+  [24, '#05080d', '#0f1a22', 0, 0],
 ]
 function skyAt(h: number) {
   let i = 0
   while (i < SKY.length - 2 && SKY[i + 1][0] <= h) i++
-  const [h0, t0, b0, d0] = SKY[i], [h1, t1, b1, d1] = SKY[i + 1]
+  const [h0, t0, b0, d0, g0] = SKY[i], [h1, t1, b1, d1, g1] = SKY[i + 1]
   const k = ease((h - h0) / (h1 - h0))
-  return { top: mix(hex(t0), hex(t1), k), bot: mix(hex(b0), hex(b1), k), day: lerp(d0, d1, k) }
+  return { top: mix(hex(t0), hex(t1), k), bot: mix(hex(b0), hex(b1), k), day: lerp(d0, d1, k), glow: lerp(g0, g1, k) }
 }
 function hourNow() {
   const forced = Number(new URLSearchParams(window.location.search).get('hour'))
@@ -145,9 +147,17 @@ function makeCity(bw: number, bh: number): City {
 }
 
 function drawCity(b: Ctx, bw: number, bh: number, city: City, cam: number, t: number, hour: number) {
-  const { top, bot, day } = skyAt(hour)
+  const { top, bot, day, glow } = skyAt(hour)
   const night = 1 - day
   const gy = bh - 7 // street top
+  const warm = hex('#ff9a50')
+  const tint = (c: RGB): RGB => (glow > 0 ? mix(c, warm, 0.35 * glow) : c)
+  // 1-cell orange rim on the side facing the sun: east (left) before noon, west (right) after
+  const rim = (x: number, w: number, y: number, h: number) => {
+    if (glow <= 0.02) return
+    b.fillStyle = `rgba(255,154,80,${0.85 * glow})`
+    b.fillRect(hour < 12 ? x : x + w - 1, y, 1, h)
+  }
   // sky
   const grad = b.createLinearGradient(0, 0, 0, gy)
   grad.addColorStop(0, rgb(top))
@@ -165,8 +175,11 @@ function drawCity(b: Ctx, bw: number, bh: number, city: City, cam: number, t: nu
   const sunK = (hour - 6) / 12
   if (sunK > -0.05 && sunK < 1.05) {
     const sx = Math.round(lerp(bw * 0.08, bw * 0.92, sunK)), sy = Math.round(gy - Math.sin(clamp(sunK) * Math.PI) * bh * 0.78 - 2)
-    b.fillStyle = 'rgba(255,227,160,0.25)'; b.fillRect(sx - 4, sy - 4, 9, 9)
-    b.fillStyle = '#ffe3a0'; b.fillRect(sx - 2, sy - 3, 5, 7); b.fillRect(sx - 3, sy - 2, 7, 5)
+    const sun = mix(hex('#fff4c8'), hex('#ff8a3a'), clamp(glow * 1.1))
+    b.fillStyle = rgb(sun, 0.12); b.fillRect(sx - 10, sy - 10, 21, 21)
+    b.fillStyle = rgb(sun, 0.22); b.fillRect(sx - 8, sy - 8, 17, 17); b.fillRect(sx - 9, sy - 6, 19, 13)
+    b.fillStyle = rgb(sun, 0.4); b.fillRect(sx - 6, sy - 6, 13, 13)
+    b.fillStyle = rgb(sun); b.fillRect(sx - 3, sy - 5, 7, 11); b.fillRect(sx - 5, sy - 3, 11, 7); b.fillRect(sx - 4, sy - 4, 9, 9)
   }
   const moonK = ((hour + 24 - 19) % 24) / 10
   if (moonK >= 0 && moonK <= 1 && night > 0.3) {
@@ -187,7 +200,7 @@ function drawCity(b: Ctx, bw: number, bh: number, city: City, cam: number, t: nu
   }
   // far: the rock ridge, with the old fort's wall on it
   const offFar = cam * (city.mw - bw) * 0.35
-  const ridge = rgb(mix(mix(hex('#141d24'), hex('#9a8a72'), day), bot, 0.45))
+  const ridge = rgb(tint(mix(mix(hex('#141d24'), hex('#b09c80'), day), bot, 0.45)))
   b.fillStyle = ridge
   for (let x = 0; x < bw; x++) {
     const wx = Math.floor(x + offFar) % city.mw
@@ -197,13 +210,14 @@ function drawCity(b: Ctx, bw: number, bh: number, city: City, cam: number, t: nu
   }
   // mid: buildings, landmarks, the lake and its bridge
   const off = Math.round(cam * (city.mw - bw))
-  const bodyN = [hex('#121c24'), hex('#16222b'), hex('#1b2830')], bodyD = [hex('#9b8467'), hex('#8a7a66'), hex('#a8957a')]
+  const bodyN = [hex('#121c24'), hex('#16222b'), hex('#1b2830')], bodyD = [hex('#c9ad86'), hex('#b8a68c'), hex('#d6c19c')]
   for (const bl of city.blds) {
     const x = bl.x - off
     if (x > bw || x + bl.w < 0) continue
     const y = gy - bl.h
-    b.fillStyle = rgb(mix(bodyN[bl.tone], bodyD[bl.tone], day))
+    b.fillStyle = rgb(tint(mix(bodyN[bl.tone], bodyD[bl.tone], day)))
     b.fillRect(x, y, bl.w, bl.h)
+    rim(x, bl.w, y, bl.h)
     let i = 0
     for (let wy = y + 2; wy < gy - 2; wy += 3) for (let wx = x + 1; wx < x + bl.w - 1; wx += 2) {
       const l = bl.lit[i++ % bl.lit.length]
@@ -224,7 +238,7 @@ function drawCity(b: Ctx, bw: number, bh: number, city: City, cam: number, t: nu
   {
     const x = city.char - off
     if (x < bw && x + 39 > 0) {
-      const stone = rgb(mix(mix(hex('#1a2630'), hex('#c8a57a'), day), hex('#d9a75a'), night * 0.55))
+      const stone = rgb(tint(mix(mix(hex('#1a2630'), hex('#d9b88c'), day), hex('#d9a75a'), night * 0.55)))
       const deep = rgb(mix(hex('#0a0f14'), hex('#6e5640'), day))
       b.fillStyle = stone
       b.fillRect(x + 5, gy - 23, 27, 23)
@@ -237,6 +251,7 @@ function drawCity(b: Ctx, bw: number, bh: number, city: City, cam: number, t: nu
       b.fillStyle = deep
       b.fillRect(x + 14, gy - 15, 9, 15); b.fillRect(x + 15, gy - 17, 6, 2)
       for (let i = 0; i < 5; i++) b.fillRect(x + 6 + i * 6, gy - 26, 3, 2)
+      rim(x + 2, 5, gy - 45, 45); rim(x + 30, 5, gy - 45, 45)
     }
   }
   // Cyber Towers: the stepped glass curve of HITEC City
@@ -290,9 +305,10 @@ function drawCity(b: Ctx, bw: number, bh: number, city: City, cam: number, t: nu
   // the tower the story starts on
   const heroX = city.hero - off, heroTop = Math.round(bh * 0.5)
   if (heroX < bw + 10 && heroX > -20) {
-    b.fillStyle = rgb(mix(hex('#0f181e'), hex('#7d8f94'), day))
+    b.fillStyle = rgb(tint(mix(hex('#0f181e'), hex('#8fa4aa'), day)))
     b.fillRect(heroX - 8, heroTop, 16, gy - heroTop)
     b.fillRect(heroX - 9, heroTop, 18, 1)
+    rim(heroX - 8, 16, heroTop, gy - heroTop)
     for (let wy = heroTop + 3; wy < gy - 2; wy += 3) for (let wx = heroX - 7; wx < heroX + 7; wx += 2) {
       if (night > 0.3 && ((wx * 7 + wy * 13) % 5) < 2) { b.fillStyle = `rgba(255,207,122,${night * 0.8})`; b.fillRect(wx, wy, 1, 1) }
       else if (day > 0.4) { b.fillStyle = 'rgba(40,60,70,0.5)'; b.fillRect(wx, wy, 1, 1) }
@@ -330,7 +346,16 @@ function drawCity(b: Ctx, bw: number, bh: number, city: City, cam: number, t: nu
     b.fillStyle = '#0b0d10'; b.fillRect(ax + 1, ay + 3, 1, 1); b.fillRect(ax + 5, ay + 3, 1, 1)
     if (night > 0.3) { b.fillStyle = '#ffe9a8'; b.fillRect(dir > 0 ? ax + 7 : ax - 1, ay + 1, 1, 1) }
   }
-  return { day, heroX, heroTop }
+  // horizon glow band just above the skyline
+  if (glow > 0) {
+    const bandH = Math.round(bh * 0.22)
+    const hg = b.createLinearGradient(0, gy - bandH - 14, 0, gy - 6)
+    hg.addColorStop(0, 'rgba(255,138,58,0)')
+    hg.addColorStop(1, `rgba(255,138,58,${0.32 * glow})`)
+    b.fillStyle = hg
+    b.fillRect(0, gy - bandH - 14, bw, bandH + 8)
+  }
+  return { day, glow, heroX, heroTop }
 }
 
 /* --------------------------------------------------------- the character */
@@ -406,7 +431,12 @@ export default function PixelStory({ containerSelector = '.scroll-snap-container
   const fgRef = useRef<HTMLCanvasElement>(null)
   const hitRef = useRef<HTMLButtonElement>(null)
   const bubbleRef = useRef<HTMLDivElement>(null)
+  const chatRef = useRef<HTMLDivElement>(null)
   const hover = useRef(false)
+  const [chatOpen, setChatOpen] = useState(false)
+  const chatOn = useRef(false)
+  useEffect(() => { chatOn.current = chatOpen }, [chatOpen])
+  const toggleChat = () => { setChatOpen((v) => !v); onOpen() }
 
   useEffect(() => {
     const bg = bgRef.current, fg = fgRef.current, hit = hitRef.current
@@ -595,7 +625,7 @@ export default function PixelStory({ containerSelector = '.scroll-snap-container
       out.drawImage(buf, 0, 0, bw, bh, 0, 0, bw * PX, bh * PX)
       // keep the copy readable: a heavier veil wherever text sits, lighter over the street
       const home = id === 'home' ? 1 : 0
-      const topA = (home ? 0.4 : 0.5) + 0.1 * scene.day, botA = (home ? 0.1 : 0.4) + 0.1 * scene.day
+      const topA = home ? 0.22 : 0.42, botA = home ? 0.04 : 0.28
       const veil = out.createLinearGradient(0, 0, 0, H)
       veil.addColorStop(0, `rgba(10,10,10,${topA})`)
       veil.addColorStop(0.55, `rgba(10,10,10,${topA})`)
@@ -619,7 +649,7 @@ export default function PixelStory({ containerSelector = '.scroll-snap-container
       } else {
         me.key = tgt.key; me.jump = null; me.x = tgt.x; me.y = tgt.y
       }
-      if (hover.current && act !== 'jump') act = 'wave'
+      if ((hover.current || chatOn.current) && act !== 'jump') act = 'wave'
       me.face = face
       drawHero(g, me.x, me.y, S, face, act, t, tgt.swing ?? 0, gems)
 
@@ -631,6 +661,16 @@ export default function PixelStory({ containerSelector = '.scroll-snap-container
         const bx = clamp(me.x, 130, W - 130)
         bub.style.transform = `translate(${Math.round(bx)}px, ${Math.round(me.y - 17 * S)}px) translate(-50%, -100%)`
         bub.style.setProperty('--tail', `${Math.round(me.x - bx)}px`)
+      }
+      const chat = chatRef.current
+      if (chat) {
+        const cx = W < 700 ? W / 2 : clamp(me.x, 170, W - 170)
+        const above = me.y > H * 0.45
+        chat.style.transform = above
+          ? `translate(${Math.round(cx)}px, ${Math.round(me.y - 17 * S)}px) translate(-50%, -100%)`
+          : `translate(${Math.round(cx)}px, ${Math.round(me.y + 10)}px) translate(-50%, 0)`
+        chat.style.setProperty('--tail', `${Math.round(me.x - cx)}px`)
+        chat.dataset.side = above ? 'above' : 'below'
       }
     }
 
@@ -669,13 +709,13 @@ export default function PixelStory({ containerSelector = '.scroll-snap-container
         type="button"
         className="pixel-hit"
         aria-label="Chat with Varun's AI"
-        onClick={onOpen}
+        onClick={toggleChat}
         onMouseEnter={() => (hover.current = true)}
         onMouseLeave={() => (hover.current = false)}
         onFocus={() => (hover.current = true)}
         onBlur={() => (hover.current = false)}
       />
-      <div ref={bubbleRef} className={`pixel-bubble${prompt ? ' on' : ''}`} role="status" aria-live="polite">
+      <div ref={bubbleRef} className={`pixel-bubble${prompt && !chatOpen ? ' on' : ''}`} role="status" aria-live="polite">
         {prompt && (
           <>
             <button type="button" className="pixel-bubble-text" onClick={onOpen}>{prompt}</button>
@@ -684,6 +724,9 @@ export default function PixelStory({ containerSelector = '.scroll-snap-container
             )}
           </>
         )}
+      </div>
+      <div ref={chatRef} className="pixel-chat-wrap">
+        <PixelChat open={chatOpen} onClose={() => setChatOpen(false)} />
       </div>
     </>,
     document.body,
