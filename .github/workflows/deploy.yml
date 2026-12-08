@@ -59,12 +59,13 @@ jobs:
           fi
           dep=$(jq -r '.deployments[0].deployment_uuid // empty' "$body")
           rm -f "$body"
-          if ! printf '%s' "$dep" | grep -Eq '^[A-Za-z0-9_-]+$'; then
-            echo "::error::Coolify response had no deployment_uuid"
-            exit 1
+          if printf '%s' "$dep" | grep -Eq '^[A-Za-z0-9_-]+$'; then
+            echo "Deploy queued: $dep"
+            echo "DEPLOYMENT_UUID=$dep" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Coolify response had no deployment_uuid (token may lack read permission); falling back to health polling."
+            echo "DEPLOYMENT_UUID=" >> "$GITHUB_ENV"
           fi
-          echo "Deploy queued: $dep"
-          echo "DEPLOYMENT_UUID=$dep" >> "$GITHUB_ENV"
 
       - name: Wait for Coolify deployment
         env:
@@ -75,14 +76,35 @@ jobs:
         run: |
           echo "::add-mask::$COOLIFY_TOKEN"
           echo "::add-mask::$CF_ACCESS_CLIENT_SECRET"
+          # Fallback: give Coolify time to start building, then wait for the site.
+          wait_healthy() {
+            sleep 60
+            for i in $(seq 1 40); do
+              a=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$API_DOMAIN/health" || true)
+              w=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$WEB_DOMAIN/" || true)
+              echo "attempt $i: api=$a web=$w"
+              if [ "$a" = "200" ] && [ "$w" = "200" ]; then exit 0; fi
+              sleep 15
+            done
+            echo "::error::Not healthy after ~11 minutes"
+            exit 1
+          }
+          if [ -z "$DEPLOYMENT_UUID" ]; then wait_healthy; fi
           # 90 polls x 10s = 15 minutes.
           for i in $(seq 1 90); do
-            status=$(curl -sS --max-time 20 \
+            out=$(mktemp)
+            code=$(curl -sS -o "$out" -w '%{http_code}' --max-time 20 \
               -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
               -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
               -H "Authorization: Bearer $COOLIFY_TOKEN" \
-              "${COOLIFY_URL%/}/api/v1/deployments/$DEPLOYMENT_UUID" | jq -r '.status // "unknown"' 2>/dev/null) || status=unknown
-            echo "poll $i: status=$status"
+              "${COOLIFY_URL%/}/api/v1/deployments/$DEPLOYMENT_UUID") || code=000
+            status=$(jq -r '.status // "unknown"' "$out" 2>/dev/null || echo unknown)
+            rm -f "$out"
+            if [ "$code" = "401" ] || [ "$code" = "403" ]; then
+              echo "::warning::Coolify returned HTTP $code for deployment status: token lacks read permission. Falling back to health polling."
+              wait_healthy
+            fi
+            echo "poll $i: http=$code status=$status"
             case "$status" in
               finished) exit 0 ;;
               failed|cancelled*|error) echo "::error::Coolify deployment ended with status $status"; exit 1 ;;

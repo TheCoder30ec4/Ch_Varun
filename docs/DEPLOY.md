@@ -113,7 +113,7 @@ In Coolify tick **Build Variable** (and untick "Available at runtime" if offered
 Configuration -> General (or Advanced) -> disable **Auto Deploy** / "Automatic deployment on push". Also remove any Coolify-created webhook from the repo (GitHub -> Settings -> Webhooks) if you used a manual webhook. Then only the GitHub Actions workflow deploys, and only after CI passes.
 
 ### 3.5 API token and UUID
-1. Coolify -> Keys & Tokens -> API tokens -> Create. Permissions: **Deploy** and **read**. The workflow polls `GET /api/v1/deployments/<uuid>` to wait for the new containers, which needs `read`. Copy the token once; it is shown once. If the API is disabled: Settings -> Configuration -> Advanced -> enable API.
+1. Coolify -> Keys & Tokens -> API tokens -> Create. Permission: **Deploy**; **read** is recommended. With `read` the workflow polls `GET /api/v1/deployments/<uuid>` to wait for the new containers. Without it (HTTP 401/403 or no `deployment_uuid`) the workflow prints a warning and falls back to waiting for `/health` and the homepage. Copy the token once; it is shown once. If the API is disabled: Settings -> Configuration -> Advanced -> enable API.
 2. Open the resource; the UUID is in the URL (`/project/<p>/environment/<e>/application/<UUID>` or `/service/<UUID>`) and on the resource page.
 3. `COOLIFY_URL` is the URL where Coolify is reachable **from GitHub runners**, e.g. `https://coolify.example.com`. Add a tunnel public hostname for it (section 2.2, pointing at Coolify's own port, usually `http://coolify:8080`). It **must** be protected by Cloudflare Access (section 3.6); never expose the Coolify API publicly without it. A LAN-only URL will not work from GitHub-hosted runners.
 
@@ -148,7 +148,7 @@ If you later want a manual approval gate, add required reviewers to the `product
 
 ## 5. First deploy
 
-The deploy workflow triggers Coolify, reads `deployment_uuid` from the response, then polls `/api/v1/deployments/<uuid>` every 10s for up to 15 minutes. `finished` moves on to the smoke test; `failed` or `cancelled*` fails the job. It no longer guesses with a fixed sleep.
+The deploy workflow triggers Coolify, reads `deployment_uuid` from the response, then polls `/api/v1/deployments/<uuid>` every 10s for up to 15 minutes. `finished` moves on to the smoke test; `failed` or `cancelled*` fails the job. If the token lacks read permission, it falls back to sleeping 60s then polling `/health` and `/` (about 11 minutes).
 
 ```bash
 gh workflow run deploy
@@ -215,7 +215,7 @@ gh secret delete CLOUDFLARE_API_TOKEN      # and any other CLOUDFLARE_* entries 
 | Deploy workflow: Coolify HTTP 302/403 | Cloudflare Access is blocking: wrong or expired `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET`, or the Service Auth policy does not include the token (section 3.6). |
 | Deploy workflow: Coolify HTTP 401 | `COOLIFY_TOKEN` wrong or lacks Deploy permission. HTTP 404: wrong `COOLIFY_RESOURCE_UUID`. |
 | Something third-party is blocked in the browser (console: "Refused to ... Content Security Policy") | Add the host to the right directive in `nginx/security-headers.conf` and redeploy. |
-| Deploy workflow: "no deployment_uuid" or poll status stays `unknown` | `COOLIFY_TOKEN` lacks `read` permission, or the Coolify API shape changed. |
+| Deploy workflow: "no deployment_uuid" or poll status stays `unknown` | Warning only: `COOLIFY_TOKEN` lacks `read` permission (health-poll fallback is used), or the Coolify API shape changed. |
 | Blog pages show stale/static content | Redeploy so prerender runs against the live API (section 5). |
 
 ## 10. Search Console
