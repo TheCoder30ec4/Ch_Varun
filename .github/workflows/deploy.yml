@@ -1,46 +1,95 @@
-name: Deploy to Cloudflare Pages
+name: deploy
 
+# Deploys only after `ci` succeeded on a master push, or on manual dispatch.
 on:
-  push:
-    branches:
-      - master
-    paths:
-      - 'Frontend/Ch-Varun.xyz/**'
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  API_DOMAIN: api.ch-varun.xyz
+  WEB_DOMAIN: ch-varun.xyz
 
 jobs:
   deploy:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
-    name: Build & Deploy
-    environment: github-pages
-
+    environment: production
+    timeout-minutes: 30
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: Frontend/Ch-Varun.xyz/package-lock.json
-
-      - name: Install dependencies
-        working-directory: Frontend/Ch-Varun.xyz
-        run: npm ci
-
-      - name: Build
-        working-directory: Frontend/Ch-Varun.xyz
-        run: npm run build
+      - name: Trigger Coolify deploy
         env:
-          VITE_API_URL: https://ch-varun-1.onrender.com
-          VITE_CHAT_URL: https://ai-agent-website.varun30ec4.workers.dev/chat
-          VITE_SNAPSHOT_URL: https://cache-website.varun30ec4.workers.dev/snapshot
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_URL: ${{ vars.COOLIFY_URL }}
+          COOLIFY_RESOURCE_UUID: ${{ vars.COOLIFY_RESOURCE_UUID }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          missing=""
+          [ -n "$COOLIFY_TOKEN" ] || missing="$missing secret:COOLIFY_TOKEN"
+          [ -n "$CF_ACCESS_CLIENT_ID" ] || missing="$missing secret:CF_ACCESS_CLIENT_ID"
+          [ -n "$CF_ACCESS_CLIENT_SECRET" ] || missing="$missing secret:CF_ACCESS_CLIENT_SECRET"
+          [ -n "$COOLIFY_URL" ] || missing="$missing var:COOLIFY_URL"
+          [ -n "$COOLIFY_RESOURCE_UUID" ] || missing="$missing var:COOLIFY_RESOURCE_UUID"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing:$missing (see docs/DEPLOY.md)"
+            exit 1
+          fi
+          echo "::add-mask::$COOLIFY_TOKEN"
+          echo "::add-mask::$CF_ACCESS_CLIENT_SECRET"
+          # Response body is not printed: it can contain deployment details.
+          code=$(curl -sS -o /dev/null -w '%{http_code}' \
+            -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+            -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+            -H "Authorization: Bearer $COOLIFY_TOKEN" \
+            "${COOLIFY_URL%/}/api/v1/deploy?uuid=$COOLIFY_RESOURCE_UUID&force=false") || code=000
+          if [ "$code" != "200" ]; then
+            echo "::error::Coolify deploy API returned HTTP $code"
+            exit 1
+          fi
+          echo "Deploy queued."
 
-      - name: Deploy to Cloudflare Pages
-        uses: cloudflare/pages-action@v1
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: ch-varun-xyz
-          directory: Frontend/Ch-Varun.xyz/dist
-          branch: main
+      - name: Wait until healthy
+        run: |
+          # Give Coolify time to start building so we don't hit the old containers.
+          sleep 60
+          for i in $(seq 1 40); do
+            a=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$API_DOMAIN/health" || true)
+            w=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$WEB_DOMAIN/healthz" || true)
+            echo "attempt $i: api=$a web=$w"
+            if [ "$a" = "200" ] && [ "$w" = "200" ]; then exit 0; fi
+            sleep 15
+          done
+          echo "::error::Not healthy after ~11 minutes"
+          exit 1
+
+      - name: Smoke test
+        run: |
+          fail=0
+          status() { curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$1" || true; }
+          check() {
+            if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "::error::$1 expected $2 got $3"; fail=1; fi
+          }
+          check "api /health" 200 "$(status "https://$API_DOMAIN/health")"
+          check "web /blogs/" 200 "$(status "https://$WEB_DOMAIN/blogs/")"
+          home=$(curl -fsS --max-time 15 "https://$WEB_DOMAIN/" || true)
+          if printf '%s' "$home" | grep -qi '<title>'; then
+            echo "ok   web / has <title>"
+          else
+            echo "::error::web / missing <title>"; fail=1
+          fi
+          ct=$(curl -s -o /dev/null -w '%{http_code} %{content_type}' --max-time 15 "https://$WEB_DOMAIN/sitemap.xml" || true)
+          case "$ct" in
+            "200 "*xml*) echo "ok   sitemap.xml ($ct)" ;;
+            *) echo "::error::sitemap.xml got: $ct"; fail=1 ;;
+          esac
+          exit $fail
