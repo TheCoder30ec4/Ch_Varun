@@ -31,9 +31,13 @@ jobs:
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
           COOLIFY_URL: ${{ vars.COOLIFY_URL }}
           COOLIFY_RESOURCE_UUID: ${{ vars.COOLIFY_RESOURCE_UUID }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: |
           missing=""
           [ -n "$COOLIFY_TOKEN" ] || missing="$missing secret:COOLIFY_TOKEN"
+          [ -n "$CF_ACCESS_CLIENT_ID" ] || missing="$missing secret:CF_ACCESS_CLIENT_ID"
+          [ -n "$CF_ACCESS_CLIENT_SECRET" ] || missing="$missing secret:CF_ACCESS_CLIENT_SECRET"
           [ -n "$COOLIFY_URL" ] || missing="$missing var:COOLIFY_URL"
           [ -n "$COOLIFY_RESOURCE_UUID" ] || missing="$missing var:COOLIFY_RESOURCE_UUID"
           if [ -n "$missing" ]; then
@@ -41,8 +45,11 @@ jobs:
             exit 1
           fi
           echo "::add-mask::$COOLIFY_TOKEN"
+          echo "::add-mask::$CF_ACCESS_CLIENT_SECRET"
           # Response body is not printed: it can contain deployment details.
           code=$(curl -sS -o /dev/null -w '%{http_code}' \
+            -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+            -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
             -H "Authorization: Bearer $COOLIFY_TOKEN" \
             "${COOLIFY_URL%/}/api/v1/deploy?uuid=$COOLIFY_RESOURCE_UUID&force=false") || code=000
           if [ "$code" != "200" ]; then
@@ -74,7 +81,8 @@ jobs:
           }
           check "api /health" 200 "$(status "https://$API_DOMAIN/health")"
           check "web /blogs/" 200 "$(status "https://$WEB_DOMAIN/blogs/")"
-          if curl -fsS --max-time 15 "https://$WEB_DOMAIN/" | grep -qi '<title>'; then
+          home=$(curl -fsS --max-time 15 "https://$WEB_DOMAIN/" || true)
+          if printf '%s' "$home" | grep -qi '<title>'; then
             echo "ok   web / has <title>"
           else
             echo "::error::web / missing <title>"; fail=1

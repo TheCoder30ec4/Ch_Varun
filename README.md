@@ -39,7 +39,7 @@ npm run build                   # tsc, vite build, prerender
 
 - `ci` runs on pull requests and pushes to `master`: backend tests, frontend lint/build, Docker image builds.
 - `deploy` runs after `ci` succeeds on a `master` push (or manually with `gh workflow run deploy`). It calls the Coolify deploy API, waits for health, then smoke-tests the site. Merging to `master` is the deploy approval.
-- Required GitHub config: secret `COOLIFY_TOKEN`; variables `COOLIFY_URL`, `COOLIFY_RESOURCE_UUID`.
+- Required GitHub config: secrets `COOLIFY_TOKEN`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`; variables `COOLIFY_URL`, `COOLIFY_RESOURCE_UUID`.
 
 ## Docs
 

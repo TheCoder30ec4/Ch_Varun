@@ -115,7 +115,21 @@ Configuration -> General (or Advanced) -> disable **Auto Deploy** / "Automatic d
 ### 3.5 API token and UUID
 1. Coolify -> Keys & Tokens -> API tokens -> Create. Permission: **Deploy** (add `read` only if you want it). Copy the token once; it is shown once. If the API is disabled: Settings -> Configuration -> Advanced -> enable API.
 2. Open the resource; the UUID is in the URL (`/project/<p>/environment/<e>/application/<UUID>` or `/service/<UUID>`) and on the resource page.
-3. `COOLIFY_URL` is the URL where Coolify is reachable **from GitHub runners**, e.g. `https://coolify.example.com`. It must be public (via the same tunnel plus a Cloudflare Access service token or similar if you lock it down). A LAN-only URL will not work from GitHub-hosted runners.
+3. `COOLIFY_URL` is the URL where Coolify is reachable **from GitHub runners**, e.g. `https://coolify.example.com`. Add a tunnel public hostname for it (section 2.2, pointing at Coolify's own port, usually `http://coolify:8080`). It **must** be protected by Cloudflare Access (section 3.6); never expose the Coolify API publicly without it. A LAN-only URL will not work from GitHub-hosted runners.
+
+### 3.6 Protect the Coolify API with Cloudflare Access
+1. Zero Trust -> Access -> Service Auth -> Create Service Token. Name it `github-actions-deploy`, pick a duration, and copy the Client ID and Client Secret now (the secret is shown once).
+2. Zero Trust -> Access -> Applications -> Add an application -> Self-hosted. Domain: the Coolify hostname (the host of `COOLIFY_URL`).
+3. Add policy 1: Action **Service Auth**, Include -> Service Token -> `github-actions-deploy`.
+4. Optional policy 2, so the dashboard still works in a browser: Action **Allow**, Include -> Emails -> your email. Do not add an allow-everyone policy.
+5. Verify (replace the host; keep the values in your shell only, never commit them):
+```bash
+curl -i https://<coolify-host>/api/v1/deploy        # expect 302 or 403 (blocked by Access)
+curl -i https://<coolify-host>/api/v1/deploy \
+  -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+  -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET"   # expect 401 from Coolify (no Bearer token): Access let it through
+```
+6. Expiry and rotation: the token expires after the duration you chose (Access -> Service Auth shows the date). Before then, refresh or recreate it, re-run `gh secret set CF_ACCESS_CLIENT_ID` and `gh secret set CF_ACCESS_CLIENT_SECRET`, then `gh workflow run deploy` to confirm. An expired token shows up as 302/403 in the deploy workflow.
 
 ## 4. GitHub
 
@@ -123,6 +137,8 @@ Repo is private on the free plan: no required reviewers. Merging to `master` is 
 
 ```bash
 gh secret set COOLIFY_TOKEN                     # prompts for value; do not pass it on the command line
+gh secret set CF_ACCESS_CLIENT_ID               # Cloudflare Access service token (section 3.6)
+gh secret set CF_ACCESS_CLIENT_SECRET
 gh variable set COOLIFY_URL                     # prompts, e.g. https://coolify.example.com
 gh variable set COOLIFY_RESOURCE_UUID           # prompts
 gh secret set SENTRY_AUTH_TOKEN                 # optional, only if CI uses it
@@ -186,7 +202,8 @@ gh secret delete CLOUDFLARE_API_TOKEN      # and any other CLOUDFLARE_* entries 
 | Login works but session drops | Cookies: keep `COOKIE_SECURE=true` over HTTPS, `COOKIE_SAMESITE=lax`, empty `COOKIE_DOMAIN`. With `COOKIE_SECURE=false` on https, or `true` on plain http, the cookie is not stored. |
 | First api boot very slow / health fails in deploy | Hugging Face model download into `hf_cache`. Wait; it is cached afterwards. Do not delete the volume. |
 | Deploy workflow: "Missing: ..." | Set the secret/variables in section 4. |
-| Deploy workflow: Coolify HTTP 401/403 | Token wrong or lacks Deploy permission. HTTP 404: wrong `COOLIFY_RESOURCE_UUID`. |
+| Deploy workflow: Coolify HTTP 302/403 | Cloudflare Access is blocking: wrong or expired `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET`, or the Service Auth policy does not include the token (section 3.6). |
+| Deploy workflow: Coolify HTTP 401 | `COOLIFY_TOKEN` wrong or lacks Deploy permission. HTTP 404: wrong `COOLIFY_RESOURCE_UUID`. |
 | Blog pages show stale/static content | Redeploy so prerender runs against the live API (section 5). |
 
 ## 10. Search Console
