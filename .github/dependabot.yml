@@ -4,6 +4,10 @@ updates:
     directory: /Frontend/Ch-Varun.xyz
     schedule:
       interval: weekly
+    ignore:
+      # typescript-eslint supports TypeScript <6.1 only; lint crashes on TS 7.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -25,6 +29,10 @@ updates:
     directory: /Backend
     schedule:
       interval: weekly
+    ignore:
+      # onnxruntime (fastembed) ships wheels up to CPython 3.14 only.
+      - dependency-name: python
+        versions: [">=3.15"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]

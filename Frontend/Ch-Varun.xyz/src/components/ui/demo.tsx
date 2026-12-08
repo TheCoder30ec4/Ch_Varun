@@ -113,7 +113,7 @@ export default function SiteLayout({ children, hasTestimonials = false }: SiteLa
       if (isNavigatingRef.current) return;
 
       const pages = container.querySelectorAll('[data-page-id]');
-      let nextIdx = activeIdx;
+      let nextIdx: number;
 
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
         e.preventDefault();
