@@ -70,6 +70,16 @@ Confirm it lists `pages.xml`, `blogs.xml`, `experience.xml` with no errors.
    (nginx proxies `^/[a-f0-9]{8,128}\.txt$` to the API) and the admin sitemap-regenerate action pings IndexNow.
 3. Check: `curl https://ch-varun.xyz/<key>.txt` returns the key.
 
+## Search Console and GA4 (manual steps)
+
+The `ch-varun.xyz` property is already verified by DNS TXT record.
+
+1. Search Console > Sitemaps: submit `https://ch-varun.xyz/sitemap.xml`.
+2. URL Inspection: for `/`, `/blogs` and each blog post, run "Test live URL", then "Request indexing".
+3. Link GA4 and Search Console: GA Admin > Product links > Search Console links > Link, choose the property and the
+   web stream. GA4 itself needs `VITE_GA_MEASUREMENT_ID` set at build time (see `DEPLOY.md`) and only records visitors
+   who accept the cookie banner.
+
 ## Post-deploy checklist
 
 - [ ] `curl -s https://ch-varun.xyz/blogs | grep -E '<title>|canonical'` shows route-specific values (no JS).
