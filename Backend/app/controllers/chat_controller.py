@@ -63,6 +63,11 @@ def _text_of(content) -> str:
     return ""
 
 
+def _plain(text: str) -> str:
+    """The bubble shows raw text: drop markdown emphasis and heading marks."""
+    return text.replace("*", "").replace("#", "")
+
+
 def _store(session_id: str, role: str, content: str, ip: str | None) -> None:
     try:
         with SessionLocal() as db:
@@ -87,17 +92,19 @@ async def _events(body: ChatRequest, ip: str | None) -> AsyncIterator[str]:
             for m in body.messages
         ]
         strip = ThinkStripper()
+        announced: set[str] = set()
         async for chunk, meta in agent.astream({"messages": history}, stream_mode="messages"):
             if not isinstance(chunk, AIMessageChunk) or meta.get("langgraph_node") != "model":
                 continue
             for call in chunk.tool_call_chunks or []:
-                if call.get("name"):
+                if call.get("name") and call["name"] not in announced:
+                    announced.add(call["name"])
                     yield _sse({"type": "status", "text": TOOL_STATUS.get(call["name"], "Thinking…")})
-            text = strip.feed(_text_of(chunk.content))
+            text = _plain(strip.feed(_text_of(chunk.content)))
             if text:
                 answer.append(text)
                 yield _sse({"type": "delta", "text": text})
-        tail = strip.flush()
+        tail = _plain(strip.flush())
         if tail:
             answer.append(tail)
             yield _sse({"type": "delta", "text": tail})

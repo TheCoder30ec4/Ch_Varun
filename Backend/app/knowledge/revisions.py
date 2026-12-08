@@ -1,6 +1,7 @@
 """Session listeners that log content edits and queue reindexing."""
 from __future__ import annotations
 
+import difflib
 import json
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -45,7 +46,7 @@ def _label(obj, etype: str) -> str:
     return {
         "about": lambda: "About me",
         "settings": lambda: "Site settings",
-        "experience": lambda: f"{obj.role} @ {obj.title}",
+        "experience": lambda: f"{obj.title} @ {obj.role}",
         "work": lambda: obj.title,
         "blog": lambda: obj.title,
         "testimonial": lambda: obj.name,
@@ -56,11 +57,30 @@ def _fmt(v) -> str:
     return json.dumps(v, ensure_ascii=False, default=str)
 
 
+def _clip(text: str, n: int = 160) -> str:
+    return text if len(text) <= n else text[: n - 1] + "…"
+
+
 def _describe(field: str, old, new) -> str:
-    a, b = _fmt(old), _fmt(new)
-    if len(a) > SHORT or len(b) > SHORT:
-        return f"{field} edited ({len(a)} → {len(b)} chars)"
-    return f"{field}: {a} → {b}"
+    a = old if isinstance(old, str) else _fmt(old)
+    b = new if isinstance(new, str) else _fmt(new)
+    if len(a) <= SHORT and len(b) <= SHORT:
+        return f"{field}: {_fmt(old)} → {_fmt(new)}"
+    # Long text: say what was added and removed, word by word, so the agent can
+    # answer "what changed" and not only "when".
+    wa, wb = a.split(), b.split()
+    added, removed = [], []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(a=wa, b=wb, autojunk=False).get_opcodes():
+        if op in ("replace", "delete"):
+            removed.append(" ".join(wa[i1:i2]))
+        if op in ("replace", "insert"):
+            added.append(" ".join(wb[j1:j2]))
+    parts = []
+    if added:
+        parts.append("added " + "; ".join(f'"{_clip(x)}"' for x in added[:3]))
+    if removed:
+        parts.append("removed " + "; ".join(f'"{_clip(x)}"' for x in removed[:3]))
+    return f"{field} edited: " + (", ".join(parts) or "whitespace only")
 
 
 def _changes(session: Session, obj) -> dict[str, tuple]:

@@ -161,3 +161,53 @@ def test_real_agent_graph_with_scripted_model(client, monkeypatch):
     assert [e["type"] for e in ev] == ["status", "delta", "delta", "done"]
     assert ev[0]["text"] == "Reading his resume…"
     assert "".join(e["text"] for e in ev if e["type"] == "delta") == "Hi there"
+
+
+def test_guard_stops_a_model_that_always_calls_tools(client, monkeypatch):
+    """gemma4:e2b calls a tool on every turn while tools are bound; the guard must end the loop."""
+    from langchain_core.language_models.chat_models import BaseChatModel
+    from langchain_core.outputs import ChatGenerationChunk
+
+    from deepagents import create_deep_agent
+    from app.agent import tools as agent_tools
+    from app.agent.agent import SYSTEM_PROMPT
+    from app.agent.guard import SiteAgentGuard
+
+    seen_tools: list[list[str]] = []
+
+    class Stubborn(BaseChatModel):
+        tool_names: list[str] = []
+
+        @property
+        def _llm_type(self):
+            return "stubborn"
+
+        def bind_tools(self, tools, **kw):
+            return self.model_copy(update={"tool_names": [getattr(t, "name", None) or t["function"]["name"] if isinstance(t, dict) else t.name for t in tools]})
+
+        def _generate(self, *a, **k):
+            raise NotImplementedError
+
+        def _stream(self, messages, stop=None, run_manager=None, **kw):
+            seen_tools.append(list(self.tool_names))
+            if self.tool_names:
+                yield ChatGenerationChunk(message=AIMessageChunk(
+                    content="",
+                    tool_call_chunks=[{"name": "read_resume", "args": "{}", "id": f"c{len(seen_tools)}", "index": 0}],
+                ))
+            else:
+                yield ChatGenerationChunk(message=AIMessageChunk(content="He is an **AI engineer**."))
+
+    monkeypatch.setattr("app.knowledge.search.resume_text", lambda db: "resume text")
+    names = {t.name for t in agent_tools.TOOLS}
+    agent = create_deep_agent(model=Stubborn(), tools=agent_tools.TOOLS, system_prompt=SYSTEM_PROMPT,
+                              middleware=[SiteAgentGuard(names, SYSTEM_PROMPT)])
+    monkeypatch.setattr(chat_controller, "llm_configured", lambda: True)
+    monkeypatch.setattr(chat_controller, "build_agent", lambda *a, **k: agent)
+
+    ev = _events(client.post("/chat", json=_body()))
+    assert [e["type"] for e in ev] == ["status", "delta", "done"]  # one status despite repeats
+    assert ev[1]["text"] == "He is an AI engineer."  # markdown stripped
+    assert len(seen_tools) <= 4
+    assert all(set(ts) <= names for ts in seen_tools)  # built-in deepagents tools hidden
+    assert seen_tools[-1] == []

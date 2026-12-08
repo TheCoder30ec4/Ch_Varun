@@ -45,7 +45,7 @@ def test_revision_on_create_update_delete(db):
     db.add(e)
     db.commit()
     e.role = "Senior Engineer"
-    e.description = "x" * 200
+    e.description = e.description + " Now leads the agent platform team." + " padding" * 20
     db.commit()
     db.delete(e)
     db.commit()
@@ -55,7 +55,7 @@ def test_revision_on_create_update_delete(db):
     upd = rows[1]
     assert upd["changed_fields"] == ["role", "description"] or set(upd["changed_fields"]) == {"role", "description"}
     assert 'role: "Software Engineer" → "Senior Engineer"' in upd["summary"]
-    assert "description edited (" in upd["summary"] and "chars)" in upd["summary"]
+    assert 'description edited: added "Now leads the agent platform team.' in upd["summary"]
     assert upd["entity_id"] == "deloitte"
 
 

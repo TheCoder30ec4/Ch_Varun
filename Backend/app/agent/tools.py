@@ -17,11 +17,14 @@ TOOL_STATUS = {
 }
 
 _MAX_CHARS = 12000
+# Small models copy the voice of what they read; site copy is often first person.
+_HEADER = "Facts about Varun (answer about him in the third person, never as \"I\"):\n"
 
 
 def _dump(data: Any) -> str:
     text = json.dumps(data, default=str, ensure_ascii=False)
-    return text if len(text) <= _MAX_CHARS else text[:_MAX_CHARS] + "…(truncated)"
+    text = text if len(text) <= _MAX_CHARS else text[:_MAX_CHARS] + "…(truncated)"
+    return _HEADER + text
 
 
 @tool
@@ -56,14 +59,16 @@ def recent_site_changes(section: str | None = None, days: int | None = None) -> 
 
 @tool
 def read_resume() -> str:
-    """Full text of Varun's uploaded resume (PDF)."""
-    from app.knowledge.search import resume_text
+    """Full text of Varun's uploaded resume (PDF), with the date it was last changed."""
+    from app.knowledge.search import recent_changes, resume_text
 
     with SessionLocal() as db:
         text = resume_text(db)
+        changes = recent_changes(db, section="resume", limit=1)
     if not text:
         return "No resume has been uploaded."
-    return text[:_MAX_CHARS]
+    when = f"Resume last changed: {changes[0]['changed_at']}\n" if changes else ""
+    return _HEADER + when + text[:_MAX_CHARS]
 
 
 TOOLS = [search_portfolio, get_section, recent_site_changes, read_resume]
