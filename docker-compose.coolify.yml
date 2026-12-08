@@ -44,13 +44,13 @@ services:
       - UPLOAD_DIR=/app/uploads
       - CONTACT_RECIPIENT_EMAIL=${CONTACT_RECIPIENT_EMAIL:-}
       - SMTP_HOST=${SMTP_HOST:-}
-      - SMTP_PORT=${SMTP_PORT:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
       - SMTP_USERNAME=${SMTP_USERNAME:-}
       - SMTP_PASSWORD=${SMTP_PASSWORD:-}
       - SMTP_FROM_EMAIL=${SMTP_FROM_EMAIL:-}
       - SMTP_FROM_NAME=${SMTP_FROM_NAME:-}
-      - SMTP_USE_TLS=${SMTP_USE_TLS:-}
-      - SMTP_USE_SSL=${SMTP_USE_SSL:-}
+      - SMTP_USE_TLS=${SMTP_USE_TLS:-true}
+      - SMTP_USE_SSL=${SMTP_USE_SSL:-false}
       - INDEXNOW_KEY=${INDEXNOW_KEY:-}
       - LLM_BASE_URL=${LLM_BASE_URL:-https://llm-gateway.ch-varun.xyz/v1}
       - LLM_API_KEY=${LLM_API_KEY:-}
