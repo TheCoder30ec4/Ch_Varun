@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import settings, validate_production
 from app.database.core import engine, init_db
 from app.knowledge.startup import ensure_vector_extension, init_knowledge
+from app.mcp_server import McpApp
 from app.services import cache_service, storage_service
 from app.controllers import (
     about_controller,
@@ -20,6 +21,7 @@ from app.controllers import (
     chat_controller,
     contact_controller,
     experience_controller,
+    mcp_admin_controller,
     settings_controller,
     sitemap_controller,
     testimonials_controller,
@@ -34,7 +36,11 @@ async def lifespan(app: FastAPI):
     ensure_vector_extension(engine)
     init_db()
     init_knowledge(engine)
-    yield
+    mcp_app = McpApp()
+    app.state.mcp = mcp_app
+    async with mcp_app.server.session_manager.run():
+        yield
+    app.state.mcp = None
 
 
 app = FastAPI(
@@ -86,9 +92,27 @@ app.include_router(cache_controller.router)
 app.include_router(testimonials_controller.router)
 app.include_router(sitemap_controller.router)
 app.include_router(chat_controller.router)
+app.include_router(mcp_admin_controller.router)
 
 # Uploaded images (see storage_service). Only the media/ subfolder is public.
 app.mount("/media", StaticFiles(directory=storage_service.media_dir()), name="media")
+
+
+class _McpDispatch:
+    """Send /mcp and /mcp/ straight to the MCP app (no trailing-slash redirect, no FastAPI routing)."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["path"] in ("/mcp", "/mcp/"):
+            mcp_app = getattr(app.state, "mcp", None)
+            if mcp_app is not None:
+                return await mcp_app(scope, receive, send)
+        return await self.inner(scope, receive, send)
+
+
+app.add_middleware(_McpDispatch)
 
 
 @app.get("/health", tags=["meta"])

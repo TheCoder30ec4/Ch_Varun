@@ -20,6 +20,7 @@ dependencies = [
     "fastembed>=0.9",
     "pypdf>=7",
     "pgvector>=0.5",
+    "mcp>=1.20",
 ]
 
 [dependency-groups]

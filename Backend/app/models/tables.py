@@ -174,6 +174,28 @@ class Testimonial(TimestampMixin, Base):
     published: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
+class ApiKey(Base):
+    """A key for the MCP endpoint. Only the SHA-256 of the key is stored."""
+
+    __tablename__ = "api_keys"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    name: Mapped[str] = mapped_column(String(80))
+    prefix: Mapped[str] = mapped_column(String(16))  # first chars, to recognise a key in the list
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class McpConfig(Base):
+    """Singleton switch for the MCP endpoint (a table, so create_all adds it without a migration)."""
+
+    __tablename__ = "mcp_config"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
 # The vector column below needs the extension, so create it ahead of any create_all().
 event.listen(
     Base.metadata, "before_create", DDL("CREATE EXTENSION IF NOT EXISTS vector")

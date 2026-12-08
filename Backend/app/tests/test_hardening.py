@@ -233,7 +233,9 @@ def test_regenerate_returns_indexnow_status(client, auth_headers, monkeypatch):
     monkeypatch.setattr("app.config.settings.indexnow_key", "")
     r = client.post("/settings/sitemap/regenerate", headers={**auth_headers, **_step_up(1)})
     assert r.status_code == 200
-    assert r.json() == {"indexnow": "skipped"}
+    body = r.json()
+    assert body["pings"] == {"indexnow": "skipped"}
+    assert {"pages", "blogs", "experience", "works", "generated_at"} <= set(body["sitemap"])
 
 
 def test_sitemap_has_no_disk_setting():

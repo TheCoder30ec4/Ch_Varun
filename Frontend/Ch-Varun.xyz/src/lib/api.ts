@@ -185,6 +185,20 @@ export interface SitemapResult {
   llms?: { bytes: number; path: string };
 }
 
+export interface McpKey {
+  id: string;
+  name: string;
+  prefix: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+export interface McpStatus {
+  enabled: boolean;
+  endpoint: string;
+  keys: McpKey[];
+}
+
 export interface ContactInput {
   name: string;
   email: string;
@@ -306,6 +320,14 @@ export const api = {
     },
   },
 
+  mcp: {
+    status: () => request<McpStatus>('GET', '/admin/mcp', undefined, { auth: true }),
+    disable: () => request<McpStatus>('PUT', '/admin/mcp/enabled', { enabled: false }, { auth: true }),
+    enable: (totp: string) => request<McpStatus>('POST', '/admin/mcp/enable', undefined, { auth: true, totp }),
+    createKey: (name: string, totp: string) =>
+      request<McpKey & { key: string }>('POST', '/admin/mcp/keys', { name }, { auth: true, totp }),
+    revokeKey: (id: string) => request<void>('DELETE', `/admin/mcp/keys/${id}`, undefined, { auth: true }),
+  },
   testimonials: {
     list: () => request<Testimonial[]>('GET', '/testimonials'),
     listAll: () => request<Testimonial[]>('GET', '/testimonials?include_unpublished=true', undefined, { auth: true }),
