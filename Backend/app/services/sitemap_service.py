@@ -5,6 +5,7 @@ Nothing is written to disk; endpoints render these strings on request.
 from __future__ import annotations
 
 import logging
+import re
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -14,7 +15,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import settings as cfg
-from app.models.tables import Blog, Experience
+from app.models.tables import Blog, Experience, Work
 
 log = logging.getLogger(__name__)
 
@@ -111,6 +112,19 @@ def render_index(db: Session) -> str:
         )
         + "\n\n</sitemapindex>\n"
     )
+
+
+def summary(db: Session) -> dict:
+    """Every live sitemap URL plus per-section counts (what /sitemap.xml serves right now)."""
+    sections = {name: re.findall(r"<loc>([^<]+)</loc>", render_section(db, name)) for name in ("pages", "blogs", "experience")}
+    return {
+        "pages": len(sections["pages"]),
+        "blogs": len(sections["blogs"]),
+        "experience": len(sections["experience"]),
+        "works": db.query(func.count(Work.id)).scalar() or 0,  # rendered on the home page, no own URLs
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "urls": [u for urls in sections.values() for u in urls],
+    }
 
 
 def ping_indexnow() -> str:

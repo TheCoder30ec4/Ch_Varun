@@ -29,6 +29,7 @@ const ManageExperience = lazy(() => import('./pages/admin/ManageExperience'))
 const ManageBlogs = lazy(() => import('./pages/admin/ManageBlogs'))
 const ManageAbout = lazy(() => import('./pages/admin/ManageAbout'))
 const AdminSettings = lazy(() => import('./pages/admin/Settings'))
+const ManageMcp = lazy(() => import('./pages/admin/ManageMcp'))
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'))
 
 function MainLayout() {
@@ -116,6 +117,7 @@ function App() {
             <Route index element={<Suspense fallback={null}><AdminDashboard /></Suspense>} />
             <Route path="works" element={<Suspense fallback={null}><ManageWorks /></Suspense>} />
             <Route path="testimonials" element={<Suspense fallback={null}><ManageTestimonials /></Suspense>} />
+            <Route path="mcp" element={<Suspense fallback={null}><ManageMcp /></Suspense>} />
             <Route path="experience" element={<Suspense fallback={null}><ManageExperience /></Suspense>} />
             <Route path="blogs" element={<Suspense fallback={null}><ManageBlogs /></Suspense>} />
             <Route path="about" element={<Suspense fallback={null}><ManageAbout /></Suspense>} />

@@ -108,8 +108,10 @@ def regenerate_sitemap(
     db: Session = Depends(get_db),
     _: str = Depends(require_admin_with_totp),
 ):
-    """Ping IndexNow (sitemaps are rendered on request, nothing to rebuild)."""
-    return {"indexnow": sitemap_service.ping_indexnow()}
+    """Sitemaps render live from the DB; return what they hold now and ping IndexNow."""
+    info = sitemap_service.summary(db)
+    info.pop("urls")
+    return {"sitemap": info, "pings": {"indexnow": sitemap_service.ping_indexnow()}}
 
 
 @router.get("/llms.txt")
