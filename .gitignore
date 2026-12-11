@@ -86,3 +86,9 @@ test-pretext.mjs
 Backend/app/.env
 # Uploaded files (resume etc.)
 Backend/uploads/
+
+# Claude Code local state (agent worktrees, orchestrator runs): never commit
+.claude/worktrees/
+.claude/orchestrator/
+.claude/orch-handoff-*.md
+.claude/agents/orch-*

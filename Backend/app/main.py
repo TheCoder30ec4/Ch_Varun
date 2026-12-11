@@ -10,7 +10,7 @@ from app.config import settings, validate_production
 from app.database.core import engine, init_db
 from app.knowledge.startup import ensure_vector_extension, init_knowledge
 from app.mcp_server import McpApp
-from app.services import cache_service, storage_service
+from app.services import cache_service, site_preview, storage_service
 from app.controllers import (
     about_controller,
     analytics_controller,
@@ -36,6 +36,7 @@ async def lifespan(app: FastAPI):
     ensure_vector_extension(engine)
     init_db()
     init_knowledge(engine)
+    site_preview.backfill()
     mcp_app = McpApp()
     app.state.mcp = mcp_app
     async with mcp_app.server.session_manager.run():

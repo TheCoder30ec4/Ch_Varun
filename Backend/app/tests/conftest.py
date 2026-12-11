@@ -24,6 +24,7 @@ os.environ["SMTP_HOST"] = "smtp.test.invalid"
 os.environ["SMTP_FROM_EMAIL"] = "noreply@example.com"
 os.environ.setdefault("EMBEDDING_BACKEND", "fake")  # no model download in tests
 os.environ["JWT_SECRET"] = "test-secret-key-for-tests-only"
+os.environ["SITE_PREVIEWS"] = "false"  # no third-party screenshot calls in tests
 
 # Point the app at a separate test database on the same server.
 _base = os.environ.get(
