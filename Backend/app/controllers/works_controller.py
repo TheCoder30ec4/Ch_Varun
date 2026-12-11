@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.database.core import get_db
 from app.models.tables import Work
 from app.schemas.content import WorkCreate, WorkOut, WorkUpdate
-from app.services import content_service, storage_service
+from app.services import content_service, site_preview, storage_service
 from app.services.auth_service import require_admin
 
 router = APIRouter(prefix="/works", tags=["works"])
@@ -31,11 +31,12 @@ def get_work(slug: str, db: Session = Depends(get_db)):
 @router.post("", response_model=WorkOut, status_code=status.HTTP_201_CREATED)
 def create_work(body: WorkCreate, db: Session = Depends(get_db), _: str = Depends(require_admin)):
     try:
-        return content_service.create(
-            db, Work, body.model_dump(mode="json")
-        )
+        work = content_service.create(db, Work, body.model_dump(mode="json"))
     except content_service.SlugConflictError:
         raise HTTPException(status.HTTP_409_CONFLICT, "slug already exists")
+    if work.link and not work.image:
+        site_preview.schedule(work.id)
+    return work
 
 
 @router.put("/{work_id}", response_model=WorkOut)
@@ -43,14 +44,37 @@ def update_work(
     work_id: uuid.UUID, body: WorkUpdate,
     db: Session = Depends(get_db), _: str = Depends(require_admin),
 ):
+    changes = body.model_dump(mode="json", exclude_unset=True)
     try:
-        return content_service.update(
-            db, Work, work_id, body.model_dump(mode="json", exclude_unset=True),
-        )
+        before = content_service.get_by_id(db, Work, work_id).link
+        work = content_service.update(db, Work, work_id, changes)
     except content_service.NotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Work not found")
     except content_service.SlugConflictError:
         raise HTTPException(status.HTTP_409_CONFLICT, "slug already exists")
+    if work.link and work.link != before:
+        site_preview.schedule(work.id)  # replaces only an auto-made preview, never an upload
+    return work
+
+
+@router.post("/{work_id}/preview", response_model=WorkOut)
+def refresh_preview(work_id: uuid.UUID, db: Session = Depends(get_db), _: str = Depends(require_admin)):
+    """Screenshot the project's landing page now and use it as the image (replaces any image)."""
+    try:
+        work = content_service.get_by_id(db, Work, work_id)
+    except content_service.NotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Work not found")
+    if not work.link:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Add a link to the project first")
+    try:
+        site_preview.check_url(work.link)
+        site_preview.refresh(work_id, force=True)
+    except site_preview.UnsafeUrl as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc))
+    except Exception:  # noqa: BLE001
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Could not capture the page. Try again in a minute.")
+    db.expire_all()
+    return content_service.get_by_id(db, Work, work_id)
 
 
 @router.delete("/{work_id}", status_code=status.HTTP_204_NO_CONTENT)

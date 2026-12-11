@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit2, Trash2, Link as LinkIcon, Briefcase, Image as ImageIcon, Upload, X, Loader2 } from 'lucide-react';
+import { Plus, Edit2, Trash2, Link as LinkIcon, Briefcase, Image as ImageIcon, Upload, X, Loader2, Camera } from 'lucide-react';
 import { api, type Work } from '../../lib/api';
 import { slugify, errMessage, parseList } from '../../lib/adminHelpers';
 import { logout } from '../../lib/auth';
@@ -60,6 +60,21 @@ export default function ManageWorks() {
     setUploadingImage(true); setError('');
     try {
       const updated = await api.works.uploadImage(editTarget.id, file);
+      setWorks(works.map(w => w.id === updated.id ? updated : w));
+      setEditTarget(updated);
+    } catch (err) {
+      const m = errMessage(err); setError(m); reauth(m);
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const refreshPreview = async () => {
+    if (!editTarget) return;
+    if (editTarget.image && !confirm('Replace the current image with a screenshot of the project\'s landing page?')) return;
+    setUploadingImage(true); setError('');
+    try {
+      const updated = await api.works.refreshPreview(editTarget.id);
       setWorks(works.map(w => w.id === updated.id ? updated : w));
       setEditTarget(updated);
     } catch (err) {
@@ -203,7 +218,7 @@ export default function ManageWorks() {
             </div>
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {!editTarget && (
-                <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: 0 }}>Save the project first, then edit it to upload a preview image.</p>
+                <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: 0 }}>Add a link and save: a screenshot of the landing page becomes the preview. You can upload your own image afterwards.</p>
               )}
               {editTarget && (
                 <div>
@@ -219,7 +234,13 @@ export default function ManageWorks() {
                       {uploadingImage ? <Loader2 style={{ width: 13, height: 13, animation: 'spin 0.8s linear infinite' }} /> : <Upload style={{ width: 13, height: 13 }} />}
                       {editTarget.image ? 'Replace' : 'Upload'}
                     </button>
-                    <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>PNG, JPEG, GIF, WebP, SVG, AVIF — max 2MB</span>
+                    {editTarget.link && (
+                      <button type="button" onClick={refreshPreview} disabled={uploadingImage} title="Screenshot the project's landing page" style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '9px 16px', borderRadius: 10, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontWeight: 600, fontSize: 13, cursor: uploadingImage ? 'not-allowed' : 'pointer', opacity: uploadingImage ? 0.7 : 1 }}>
+                        <Camera style={{ width: 13, height: 13 }} />
+                        Screenshot site
+                      </button>
+                    )}
+                    <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>PNG, JPEG, GIF, WebP, SVG, AVIF — max 2MB. With a link and no image, a landing-page screenshot is added automatically.</span>
                   </div>
                 </div>
               )}

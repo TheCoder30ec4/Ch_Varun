@@ -41,6 +41,7 @@ from app.services import (
     cache_service,
     content_service,
     settings_service,
+    site_preview,
     sitemap_service,
 )
 
@@ -191,13 +192,20 @@ def build() -> MCPServer:
 
     @mcp.tool()
     def create_work(work: WorkCreate) -> dict:
-        """Add a project to the Works section."""
-        return _create("works", work.model_dump(mode="json"))
+        """Add a project to the Works section. With a link and no image, a landing-page screenshot is added shortly after."""
+        out = _create("works", work.model_dump(mode="json"))
+        if out.get("link") and not out.get("image"):
+            site_preview.schedule(uuid.UUID(out["id"]))
+        return out
 
     @mcp.tool()
     def update_work(ref: str, changes: WorkUpdate) -> dict:
-        """Change fields of a project (only the fields you pass)."""
-        return _update("works", ref, changes.model_dump(mode="json", exclude_unset=True))
+        """Change fields of a project (only the fields you pass). A new link gets a new landing-page screenshot."""
+        data = changes.model_dump(mode="json", exclude_unset=True)
+        out = _update("works", ref, data)
+        if data.get("link"):
+            site_preview.schedule(uuid.UUID(out["id"]))
+        return out
 
     @mcp.tool()
     def create_testimonial(testimonial: TestimonialIn) -> dict:

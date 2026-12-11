@@ -41,10 +41,17 @@ export default function WorksPage() {
                   ))}
                 </div>
               </div>
-              <div className="visual">
-                {work.image && <img src={work.image} alt={work.title} loading="lazy" />}
-                <span className="v-tag">Preview</span>
-              </div>
+              {work.link ? (
+                <a className="visual" href={work.link} target="_blank" rel="noopener noreferrer" aria-label={`Open ${work.title} (new tab)`}>
+                  {work.image && <img src={work.image} alt={`${work.title} landing page`} loading="lazy" />}
+                  <span className="v-tag">Visit site ↗</span>
+                </a>
+              ) : (
+                <div className="visual">
+                  {work.image && <img src={work.image} alt={work.title} loading="lazy" />}
+                  <span className="v-tag">Preview</span>
+                </div>
+              )}
             </div>
           </div>
         ))}

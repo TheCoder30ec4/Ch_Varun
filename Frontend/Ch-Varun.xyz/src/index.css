@@ -1269,6 +1269,16 @@ body,
   transition: transform var(--ease-transform), border-color var(--ease-default);
 }
 
+a.visual {
+  display: block;
+  color: inherit;
+}
+
+a.visual:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
 .entry.active .body .visual {
   border-color: var(--color-border-hover);
 }

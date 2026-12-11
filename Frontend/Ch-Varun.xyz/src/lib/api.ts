@@ -347,6 +347,7 @@ export const api = {
       form.append('file', file);
       return request<Work>('POST', `/works/${id}/image`, form, { auth: true, raw: true });
     },
+    refreshPreview: (id: string) => request<Work>('POST', `/works/${id}/preview`, undefined, { auth: true }),
   },
 
   blogs: {

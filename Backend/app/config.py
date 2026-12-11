@@ -58,6 +58,9 @@ class Settings(BaseSettings):
     cache_worker_url: str = ""
     cache_refresh_secret: str = ""
 
+    # Screenshot each project's landing page (third-party service) as its preview image.
+    site_previews: bool = True
+
     # Public base URL of this API; uploaded images are served from {public_api_url}/media/...
     public_api_url: str = "https://api.ch-varun.xyz"
 
